@@ -20,21 +20,19 @@ from datetime import datetime, timedelta, timezone
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
-from generate_short_video import generate_video_for_date, load_movie_details, get_movie_number_str
+from generate_short_video import (
+    generate_video_for_date,
+    load_movie_details,
+    get_movie_number_str,
+    resolve_target_date
+)
 from generate_carousel import generate_carousel_for_date
 from review_commenter import generate_comments_for_date
 
 def run_pipeline(date_str=None, make_carousel=True, make_video=True, 
                  upload_youtube=False, upload_tiktok=False, upload_instagram=False):
     # 1. Resolve target date
-    if not date_str:
-        dates_path = os.path.join(BASE_DIR, "dates.json")
-        if os.path.exists(dates_path):
-            with open(dates_path, "r", encoding="utf-8") as f:
-                d = json.load(f)
-                date_str = d.get("latestDate", datetime.now().strftime("%Y-%m-%d"))
-        else:
-            date_str = datetime.now().strftime("%Y-%m-%d")
+    date_str = resolve_target_date(date_str)
 
     movie_json_path = os.path.join(BASE_DIR, "movies", f"{date_str}.json")
     if not os.path.exists(movie_json_path):

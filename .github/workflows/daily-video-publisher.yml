@@ -53,6 +53,9 @@ jobs:
         run: |
           echo "$YOUTUBE_TOKEN_JSON" > scripts/youtube_token.json
 
+      - name: Generate Manifests
+        run: node generate-manifests.js
+
       - name: Render Media and Publish
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}

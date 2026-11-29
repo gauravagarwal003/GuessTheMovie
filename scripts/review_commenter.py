@@ -17,6 +17,8 @@ import argparse
 import webbrowser
 from datetime import datetime
 
+from generate_short_video import resolve_target_date
+
 def clean_text(html_content):
     if not html_content:
         return ""
@@ -95,15 +97,7 @@ def main():
     parser.add_argument("--markdown", action="store_true", help="Output a clean markdown checklist")
     args = parser.parse_args()
 
-    target_date = args.date
-    if not target_date:
-        dates_path = os.path.join(os.path.dirname(__file__), "..", "dates.json")
-        if os.path.exists(dates_path):
-            with open(dates_path, "r") as f:
-                d = json.load(f)
-                target_date = d.get("latestDate", "2026-11-20")
-        else:
-            target_date = datetime.now().strftime("%Y-%m-%d")
+    target_date = resolve_target_date(args.date)
 
     title, year, reviews = generate_comments_for_date(target_date)
 

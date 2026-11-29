@@ -28,7 +28,8 @@ from generate_short_video import (
     COLOR_BODY_BG, COLOR_CARD_BG, COLOR_BONEWHITE, COLOR_ORANGE, COLOR_GREEN, COLOR_BLUE, COLOR_MUTED,
     get_font, draw_site_header, draw_status_bar, draw_rich_text, get_rich_text_width,
     create_review_slide, create_reveal_slide,
-    load_movie_details, get_movie_number_str
+    load_movie_details, get_movie_number_str,
+    resolve_target_date
 )
 
 def create_cliffhanger_slide(date_str, movie_num_str):
@@ -136,15 +137,7 @@ def main():
     parser.add_argument("--output", help="Output directory")
     args = parser.parse_args()
 
-    target_date = args.date
-    if not target_date:
-        dates_path = os.path.join(BASE_DIR, "dates.json")
-        if os.path.exists(dates_path):
-            with open(dates_path, "r") as f:
-                d = json.load(f)
-                target_date = d.get("latestDate", "2026-11-20")
-        else:
-            target_date = datetime.now().strftime("%Y-%m-%d")
+    target_date = resolve_target_date(args.date)
 
     generate_carousel_for_date(target_date, args.output)
 

@@ -20,7 +20,7 @@ import argparse
 import unicodedata
 import wave
 import numpy as np
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from urllib.request import urlopen, Request
 from PIL import Image, ImageDraw, ImageFont
 
@@ -648,7 +648,61 @@ def create_reveal_slide(title, year, poster_url, date_str, movie_num_str):
 
     return img
 
+def get_all_movie_dates():
+    """Returns sorted list of all valid movie dates from movies/ directory."""
+    movies_dir = os.path.join(BASE_DIR, "movies")
+    if not os.path.exists(movies_dir):
+        return []
+    dates = []
+    for f in os.listdir(movies_dir):
+        if f.endswith(".json") and re.match(r"^\d{4}-\d{2}-\d{2}\.json$", f):
+            dates.append(f[:-5])
+    dates.sort()
+    return dates
+
+def resolve_target_date(date_str=None):
+    """
+    Resolves the target puzzle date:
+    1. If date_str is provided and non-empty, use it.
+    2. Check today's date in PST, UTC, and local timezones. If movies/{date}.json exists, use it.
+    3. Scan movies/ directory directly for all date files and pick the latest one.
+    4. Fall back to dates.json if present.
+    5. Final fallback: UTC today's date formatted as YYYY-MM-DD.
+    """
+    if date_str:
+        return date_str
+
+    available_dates = get_all_movie_dates()
+    if available_dates:
+        now_utc = datetime.now(timezone.utc)
+        today_utc = now_utc.strftime("%Y-%m-%d")
+        today_pst = (now_utc - timedelta(hours=8)).strftime("%Y-%m-%d")
+        today_local = datetime.now().strftime("%Y-%m-%d")
+
+        for cand in [today_pst, today_utc, today_local]:
+            if cand in available_dates:
+                return cand
+
+        return available_dates[-1]
+
+    dates_path = os.path.join(BASE_DIR, "dates.json")
+    if os.path.exists(dates_path):
+        try:
+            with open(dates_path, "r", encoding="utf-8") as f:
+                d = json.load(f)
+                latest = d.get("latestDate")
+                if latest:
+                    return latest
+        except Exception:
+            pass
+
+    return datetime.now().strftime("%Y-%m-%d")
+
 def get_movie_number_str(date_str):
+    available_dates = get_all_movie_dates()
+    if date_str in available_dates:
+        return f"Movie #{available_dates.index(date_str) + 1}"
+
     dates_path = os.path.join(BASE_DIR, "dates.json")
     if os.path.exists(dates_path):
         try:
@@ -944,15 +998,7 @@ def main():
     parser.add_argument("--output", help="Output MP4 file path")
     args = parser.parse_args()
 
-    target_date = args.date
-    if not target_date:
-        dates_path = os.path.join(BASE_DIR, "dates.json")
-        if os.path.exists(dates_path):
-            with open(dates_path, "r") as f:
-                d = json.load(f)
-                target_date = d.get("latestDate", "2026-11-20")
-        else:
-            target_date = datetime.now().strftime("%Y-%m-%d")
+    target_date = resolve_target_date(args.date)
 
     video_path = generate_video_for_date(target_date, args.output)
     print(f"\n🎉 Video is ready with audio for YouTube Shorts & TikTok!")

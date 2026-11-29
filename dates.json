@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-20T06:01:38.281Z",
-  "totalDates": 307,
-  "latestDate": "2026-11-20",
+  "generatedAt": "2026-11-29T09:23:42.463Z",
+  "totalDates": 316,
+  "latestDate": "2026-11-29",
   "dates": [
     "2025-03-07",
     "2025-03-08",
@@ -309,7 +309,16 @@
     "2026-11-17",
     "2026-11-18",
     "2026-11-19",
-    "2026-11-20"
+    "2026-11-20",
+    "2026-11-21",
+    "2026-11-22",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29"
   ],
   "metadata": {
     "2025-03-07": {
@@ -1538,6 +1547,42 @@
     },
     "2026-11-20": {
       "movieID": "longlegs",
+      "reviewCount": 5
+    },
+    "2026-11-21": {
+      "movieID": "corpse-bride",
+      "reviewCount": 5
+    },
+    "2026-11-22": {
+      "movieID": "the-amazing-spider-man",
+      "reviewCount": 5
+    },
+    "2026-11-23": {
+      "movieID": "the-whale-2022",
+      "reviewCount": 5
+    },
+    "2026-11-24": {
+      "movieID": "the-french-dispatch",
+      "reviewCount": 5
+    },
+    "2026-11-25": {
+      "movieID": "kingsman-the-secret-service",
+      "reviewCount": 5
+    },
+    "2026-11-26": {
+      "movieID": "late-night-with-the-devil",
+      "reviewCount": 5
+    },
+    "2026-11-27": {
+      "movieID": "rango",
+      "reviewCount": 5
+    },
+    "2026-11-28": {
+      "movieID": "the-talented-mr-ripley",
+      "reviewCount": 5
+    },
+    "2026-11-29": {
+      "movieID": "minari",
       "reviewCount": 5
     }
   }
