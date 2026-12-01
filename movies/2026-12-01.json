@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-01",
+  "movieID": "hotel-transylvania",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "5",
+      "date": "July 2, 2020",
+      "username": "˗ˏˋ suspirliam ˊˎ˗",
+      "numLikes": "1567",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/4/3/4/0/8/4/shard/avtr-0-80-0-80-crop.jpg?v=45afae616a",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>gothic master peace</p>\n",
+      "link": "https://letterboxd.com/suspirliam/film/hotel-transylvania/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "1",
+      "date": "October 11, 2026",
+      "username": "⋆.ೃ𖥔 ݁ ˖laura ⋆˚꩜｡",
+      "numLikes": "290",
+      "rating": "3.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/0/3/4/7/5/5/2/shard/avtr-0-80-0-80-crop.jpg?v=77679bcf73",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>when you meet her family for the first time and realise you have more chemistry with her dad</p>\n",
+      "link": "https://letterboxd.com/laurakjudson/film/hotel-transylvania/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "2",
+      "date": "October 25, 2024",
+      "username": "erica",
+      "numLikes": "115",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/4/4/6/8/2/4/6/shard/avtr-0-80-0-80-crop.jpg?v=e7221b1d02",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>human bad 👎<br/>monster good 👍</p>\n",
+      "link": "https://letterboxd.com/ericaisfamous/film/hotel-transylvania/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "1",
+      "date": "May 24, 2018",
+      "username": "alma",
+      "numLikes": "799",
+      "rating": "4.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/twitter/4/6/3/3/5/9/shard/http___pbs.twimg.com_profile_images_1165191873062932482_BJoClaMS-0-80-0-80-crop.jpg?v=cf30f2e292",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>andy samberg has my whole heart and all my support even as a short and skinny little ginger boy</p>\n",
+      "link": "https://letterboxd.com/fruitfairy/film/hotel-transylvania/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "August 25, 2025",
+      "username": "James (Schaffrillas)",
+      "numLikes": "2934",
+      "rating": "2.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/2/0/3/7/7/7/shard/avtr-0-80-0-80-crop.jpg?v=ff62b2f12e",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>Crazy how unrecognizable Sandler's voice is here. Like even in Uncut Gems he sounds like himself, but here he just goes full Drac dude</p>\n",
+      "link": "https://letterboxd.com/schaffrillas/film/hotel-transylvania/1/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B01imRh7w",
+    "prime-video": "https://link.amazon/A09TjPjgz"
+  }
+}
