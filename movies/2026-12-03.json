@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-03",
+  "movieID": "slumdog-millionaire",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "6",
+      "date": "April 21, 2020",
+      "username": "Danzel Vaughn",
+      "numLikes": "5522",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/9/3/9/7/6/5/shard/avtr-0-80-0-80-crop.jpg?v=04762b67ee",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>the only time you wouldn’t be mad if you called your brother and your girlfriend picked up.</p>\n",
+      "link": "https://letterboxd.com/danzelvaughn/film/slumdog-millionaire/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "October 20, 2025",
+      "username": "khynxx7",
+      "numLikes": "364",
+      "rating": "5.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/7/6/4/7/3/2/5/shard/avtr-0-80-0-80-crop.jpg?v=d09134efb0",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>Trauma but make it multiple choice.</p>\n",
+      "link": "https://letterboxd.com/khynxx7/film/slumdog-millionaire/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "5",
+      "date": "March 16, 2023",
+      "username": "marissa 🥸✨",
+      "numLikes": "977",
+      "rating": "4.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/6/6/0/1/1/8/4/shard/avtr-0-80-0-80-crop.jpg?v=31130455d7",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>if i had a nickel for every time danny boyle made someone dive into a shitty toilet i’d have two nickels..which isn’t a lot but…maybe too much</p>\n",
+      "link": "https://letterboxd.com/marissa2k/film/slumdog-millionaire/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "May 24, 2026",
+      "username": "Noush",
+      "numLikes": "89",
+      "rating": "3.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/5/7/0/3/6/2/7/shard/avtr-0-80-0-80-crop.jpg?v=28248f3f67",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>It’s not an Indian movie if it doesn’t have a random flash mob pahaha</p>\n",
+      "link": "https://letterboxd.com/6noush/film/slumdog-millionaire/1/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "January 25, 2024",
+      "username": "Marina May",
+      "numLikes": "389",
+      "rating": "4.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/4/0/0/2/5/9/5/shard/avtr-0-80-0-80-crop.jpg?v=b68b349684",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>the fact that this movie won 8 oscars but dev wasn't even nominated pisses me off so much</p>\n",
+      "link": "https://letterboxd.com/marinamay/film/slumdog-millionaire/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B0hryVUlk",
+    "prime-video": "https://link.amazon/A04dZhsH2"
+  }
+}
