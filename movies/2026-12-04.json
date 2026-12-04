@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-04",
+  "movieID": "the-fast-and-the-furious-tokyo-drift",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "4",
+      "date": "June 24, 2021",
+      "username": "john",
+      "numLikes": "8880",
+      "rating": "2.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/0/3/2/4/3/9/shard/avtr-0-80-0-80-crop.jpg?v=4e74552ecf",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>\"son, i cannot believe you got kicked out of high school!\"</p><p>the son in question has a receding hairline and five o'clock shadow</p>\n",
+      "link": "https://letterboxd.com/jjbjr/film/the-fast-and-the-furious-tokyo-drift/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "3",
+      "date": "May 3, 2023",
+      "username": "Bryan Espitia",
+      "numLikes": "166",
+      "rating": "4.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/8/8/9/4/3/shard/avtr-0-80-0-80-crop.jpg?v=051f271a5f",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>Probably the only time a Kid Rock needle drop could be considered cool</p>\n",
+      "link": "https://letterboxd.com/rickdeckard/film/the-fast-and-the-furious-tokyo-drift/3/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "3",
+      "date": "May 14, 2021",
+      "username": "Bryan Espitia",
+      "numLikes": "2350",
+      "rating": "4.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/8/8/9/4/3/shard/avtr-0-80-0-80-crop.jpg?v=051f271a5f",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>Honestly this might be the most iconic movie in the series; the title, the theme song, the fact that everyone looks 35 years old. The soundtrack is amazing too.</p>\n",
+      "link": "https://letterboxd.com/rickdeckard/film/the-fast-and-the-furious-tokyo-drift/2/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "March 17, 2025",
+      "username": "Karsten",
+      "numLikes": "3770",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/twitter/4/9/0/4/5/7/shard/http___pbs.twimg.com_profile_images_1001935353740177414_9ZQ0Noe4-0-80-0-80-crop.jpg?v=2627a755b4",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>white guy shocks yakuza with perfect japanese</p>\n",
+      "link": "https://letterboxd.com/kurstboy/film/the-fast-and-the-furious-tokyo-drift/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "8",
+      "date": "June 24, 2023",
+      "username": "TuckersFilms",
+      "numLikes": "996",
+      "rating": "2.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/4/7/2/1/3/2/5/shard/avtr-0-80-0-80-crop.jpg?v=ee72d34dbe",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>Vin Diesel shows up in this like he’s Nick Fury organising the Car Avengers</p>\n",
+      "link": "https://letterboxd.com/kainbel/film/the-fast-and-the-furious-tokyo-drift/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B0ddJyEzZ",
+    "prime-video": "https://link.amazon/A0dRQW76k"
+  }
+}
