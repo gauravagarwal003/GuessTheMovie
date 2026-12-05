@@ -33,15 +33,22 @@ SCOPES = ['https://www.googleapis.com/auth/youtube.upload']
 API_SERVICE_NAME = 'youtube'
 API_VERSION = 'v3'
 
-def get_authenticated_service(client_secrets_file):
+def get_authenticated_service(client_secrets_file, force_reauthorize=False):
     creds = None
     token_file = os.path.join(os.path.dirname(__file__), 'youtube_token.json')
 
-    if os.path.exists(token_file):
+    if not force_reauthorize and os.path.exists(token_file):
         creds = Credentials.from_authorized_user_file(token_file, SCOPES)
     if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
+        if not force_reauthorize and creds and creds.expired and creds.refresh_token:
+            try:
+                creds.refresh(Request())
+            except Exception as e:
+                raise RuntimeError(
+                    "The saved YouTube OAuth token can no longer be refreshed. "
+                    "After fixing the OAuth app status, run this script with --reauthorize "
+                    "on a computer where you can complete Google sign-in."
+                ) from e
         else:
             if not os.path.exists(client_secrets_file):
                 raise FileNotFoundError(
@@ -89,7 +96,12 @@ def upload_short(youtube, file_path, title, description, tags, privacy_status="p
 
 def main():
     parser = argparse.ArgumentParser(description="Upload video to YouTube Shorts")
-    parser.add_argument("--video", required=True, help="Path to MP4 video")
+    parser.add_argument("--video", help="Path to MP4 video")
+    parser.add_argument(
+        "--reauthorize",
+        action="store_true",
+        help="Complete Google sign-in and save a fresh token without uploading a video",
+    )
     parser.add_argument("--title", help="Short title (default: auto-generated)")
     parser.add_argument("--privacy", default="public", choices=["public", "private", "unlisted"])
     parser.add_argument("--client-secrets", default=os.path.join(os.path.dirname(__file__), "client_secrets.json"))
@@ -100,6 +112,18 @@ def main():
         print("Please run:")
         print("  .venv/bin/pip install google-api-python-client google-auth-oauthlib google-auth-httplib2")
         sys.exit(1)
+
+    if args.reauthorize:
+        try:
+            get_authenticated_service(args.client_secrets, force_reauthorize=True)
+            print("✅ YouTube authorization saved. No video was uploaded.")
+        except Exception as e:
+            print(f"Error during YouTube reauthorization: {e}")
+            sys.exit(1)
+        return
+
+    if not args.video:
+        parser.error("--video is required unless --reauthorize is specified")
 
     if not os.path.exists(args.video):
         print(f"❌ Video file does not exist: {args.video}")
