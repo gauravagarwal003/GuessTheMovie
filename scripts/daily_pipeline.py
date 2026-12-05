@@ -79,6 +79,7 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
     )
 
     # 4. Post to YouTube Shorts
+    youtube_upload_error = None
     if upload_youtube and video_path:
         print("\n▶️ Step 3: Uploading to YouTube Shorts...")
         try:
@@ -89,6 +90,7 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
             upload_to_youtube.upload_short(service, video_path, yt_title, yt_desc, tags, privacy_status="public")
         except Exception as e:
             print(f"⚠️ YouTube upload error: {e}")
+            youtube_upload_error = e
 
     # Check for Buffer integration (handles both Instagram & TikTok in one go)
     buffer_api_key = os.environ.get("BUFFER_API_KEY") or os.environ.get("BUFFER_ACCESS_TOKEN")
@@ -158,6 +160,9 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
         print(f"📹 Video: {video_path}")
     if carousel_dir:
         print(f"📸 Carousel: {carousel_dir}\n")
+    if youtube_upload_error:
+        print("❌ YouTube publishing failed. Check the OAuth token configured in YOUTUBE_TOKEN_JSON.")
+        return False
     return True
 
 def main():
@@ -177,7 +182,7 @@ def main():
     upload_tt = args.tiktok or args.all
     upload_ig = args.instagram or args.all
 
-    run_pipeline(
+    succeeded = run_pipeline(
         date_str=args.date,
         make_carousel=make_car,
         make_video=make_vid,
@@ -185,6 +190,8 @@ def main():
         upload_tiktok=upload_tt,
         upload_instagram=upload_ig
     )
+    if not succeeded:
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

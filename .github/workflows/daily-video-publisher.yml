@@ -5,7 +5,7 @@ permissions:
 
 on:
   schedule:
-    # Fixed to 18:00 UTC, which is 10:00 AM PST.
+    # Run at 10:00 AM PST (11:00 AM PDT during daylight saving time).
     - cron: '0 18 * * *'
   workflow_dispatch:
     inputs:
@@ -58,6 +58,8 @@ jobs:
 
       - name: Render Media and Publish
         env:
+          TARGET_DATE: ${{ github.event.inputs.target_date }}
+          PLATFORM: ${{ github.event.inputs.platform }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           BUFFER_CHANNEL_IDS: ${{ secrets.BUFFER_CHANNEL_IDS }}
           TIKTOK_ACCESS_TOKEN: ${{ secrets.TIKTOK_ACCESS_TOKEN }}
@@ -65,16 +67,19 @@ jobs:
           SOCIAL_WEBHOOK_URL: ${{ secrets.SOCIAL_WEBHOOK_URL }}
           INSTAGRAM_WEBHOOK_URL: ${{ secrets.INSTAGRAM_WEBHOOK_URL }}
         run: |
-          TARGET_FLAG=""
-          if [ -n "${{ github.event.inputs.target_date }}" ]; then
-            TARGET_FLAG="--date ${{ github.event.inputs.target_date }}"
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            TARGET_DATE="$(TZ=America/Los_Angeles date +%F)"
           fi
-          
-          PLATFORM="${{ github.event.inputs.platform }}"
+
+          TARGET_ARGS=()
+          if [ -n "$TARGET_DATE" ]; then
+            TARGET_ARGS=(--date "$TARGET_DATE")
+          fi
+
           if [ -z "$PLATFORM" ] || [ "$PLATFORM" = "all" ] || [ "$PLATFORM" = "youtube" ]; then
-            FLAGS="--youtube"
+            FLAGS=(--youtube)
           else
-            FLAGS=""
+            FLAGS=()
           fi
           if [ "$PLATFORM" = "all" ] || [ "$PLATFORM" = "tiktok" ]; then
             PLATFORM_TIKTOK=true
@@ -87,10 +92,10 @@ jobs:
             PLATFORM_INSTAGRAM=false
           fi
           if [ "$PLATFORM_TIKTOK" = "true" ] && { [ -n "$BUFFER_API_KEY" ] || [ -n "$TIKTOK_ACCESS_TOKEN" ] || [ -n "$TIKTOK_WEBHOOK_URL" ] || [ -n "$SOCIAL_WEBHOOK_URL" ]; }; then
-            FLAGS="$FLAGS --tiktok"
+            FLAGS+=(--tiktok)
           fi
           if [ "$PLATFORM_INSTAGRAM" = "true" ] && { [ -n "$BUFFER_API_KEY" ] || [ -n "$INSTAGRAM_WEBHOOK_URL" ] || [ -n "$SOCIAL_WEBHOOK_URL" ]; }; then
-            FLAGS="$FLAGS --instagram"
+            FLAGS+=(--instagram)
           fi
-          
-          python scripts/daily_pipeline.py $TARGET_FLAG $FLAGS
+
+          python scripts/daily_pipeline.py "${TARGET_ARGS[@]}" "${FLAGS[@]}"
