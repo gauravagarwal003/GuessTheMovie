@@ -29,7 +29,8 @@ try:
 except ImportError:
     GOOGLE_LIBS_AVAILABLE = False
 
-SCOPES = ['https://www.googleapis.com/auth/youtube.upload']
+# force-ssl includes upload and is required to inspect and delete owned videos.
+SCOPES = ['https://www.googleapis.com/auth/youtube.force-ssl']
 API_SERVICE_NAME = 'youtube'
 API_VERSION = 'v3'
 
@@ -100,7 +101,7 @@ def main():
     parser.add_argument(
         "--reauthorize",
         action="store_true",
-        help="Complete Google sign-in and save a fresh token without uploading a video",
+        help="Complete Google sign-in and save a token that can manage videos without uploading one",
     )
     parser.add_argument("--title", help="Short title (default: auto-generated)")
     parser.add_argument("--privacy", default="public", choices=["public", "private", "unlisted"])
