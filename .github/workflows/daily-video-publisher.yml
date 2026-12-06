@@ -77,6 +77,11 @@ jobs:
             TARGET_ARGS=(--date "$TARGET_DATE")
           fi
 
+          # Scheduled events have no workflow_dispatch inputs. Treat them as all platforms.
+          if [ -z "$PLATFORM" ]; then
+            PLATFORM="all"
+          fi
+
           if [ -z "$PLATFORM" ] || [ "$PLATFORM" = "all" ] || [ "$PLATFORM" = "youtube" ]; then
             FLAGS=(--youtube)
           else

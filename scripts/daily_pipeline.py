@@ -92,29 +92,37 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
             print(f"⚠️ YouTube upload error: {e}")
             youtube_upload_error = e
 
-    # Check for Buffer integration (handles both Instagram & TikTok in one go)
+    # Check for Buffer integration (video posts to TikTok and Instagram Reels)
     buffer_api_key = os.environ.get("BUFFER_API_KEY") or os.environ.get("BUFFER_ACCESS_TOKEN")
     buffer_channels = [p.strip() for p in os.environ.get("BUFFER_CHANNEL_IDS", "").split(",") if p.strip()]
+    social_dispatch_error = None
 
-    if (upload_tiktok or upload_instagram) and buffer_api_key and buffer_channels and carousel_dir:
-        print("\n▶️ Step 4 & 5: Dispatching 7-Slide Carousel to Buffer (Instagram & TikTok)...")
+    if (upload_tiktok or upload_instagram) and buffer_api_key and buffer_channels and video_path:
+        print("\n▶️ Step 4 & 5: Scheduling video to Buffer (TikTok & Instagram Reel)...")
         try:
             import upload_to_buffer
-            if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
-                due_at = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(timespec="seconds").replace("+00:00", "Z")
-            else:
-                due_at = datetime.strptime(date_str, "%Y-%m-%d").replace(hour=18, minute=0, second=0, tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
-            upload_to_buffer.post_carousel_to_buffer(
-                carousel_dir,
+            due_at = (datetime.now(timezone.utc) + timedelta(minutes=3)).isoformat(timespec="seconds").replace("+00:00", "Z")
+            upload_to_buffer.post_video_to_buffer(
+                video_path,
                 social_caption,
                 buffer_api_key,
                 buffer_channels,
                 due_at=due_at,
+                services=[
+                    service for enabled, service in (
+                        (upload_instagram, "instagram"),
+                        (upload_tiktok, "tiktok"),
+                    ) if enabled
+                ],
             )
             upload_tiktok = False
             upload_instagram = False
         except Exception as e:
-            print(f"⚠️ Buffer dispatch error: {e}. Falling back to individual channels...")
+            print(f"⚠️ Buffer video dispatch error: {e}")
+            social_dispatch_error = e
+            # A partial Buffer success must not be sent a second time through a fallback.
+            upload_tiktok = False
+            upload_instagram = False
 
     # 5. Post to TikTok
     if upload_tiktok:
@@ -162,6 +170,9 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
         print(f"📸 Carousel: {carousel_dir}\n")
     if youtube_upload_error:
         print("❌ YouTube publishing failed. Check the OAuth token configured in YOUTUBE_TOKEN_JSON.")
+        return False
+    if social_dispatch_error:
+        print("❌ Social video publishing failed. Check Buffer API scopes and channel connections.")
         return False
     return True
 

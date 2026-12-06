@@ -13,6 +13,7 @@ import os
 import sys
 import json
 import argparse
+import base64
 import requests
 
 BUFFER_GRAPHQL_URL = "https://api.buffer.com"
@@ -158,6 +159,125 @@ def sanitize_caption(caption, max_hashtags=5):
         else:
             clean_words.append(w)
     return " ".join(clean_words)
+
+def post_video_to_buffer(video_path, caption, api_key, channel_ids, due_at=None, services=None):
+    """Upload one MP4 asset to Buffer and schedule it as TikTok video / Instagram Reel."""
+    if not os.path.isfile(video_path):
+        raise FileNotFoundError(f"Video not found: {video_path}")
+
+    org_data = query_graphql(api_key, "query { account { organizations { id name } } }")
+    orgs = org_data.get("account", {}).get("organizations", [])
+    if not orgs:
+        raise RuntimeError("No Buffer organization is available for this API key.")
+    org_id = orgs[0]["id"]
+
+    channel_data = query_graphql(
+        api_key,
+        """
+        query GetChannels($input: ChannelsInput!) {
+          channels(input: $input) { id service displayName name }
+        }
+        """,
+        {"input": {"organizationId": org_id}},
+    )
+    channels = {
+        channel["id"]: channel
+        for channel in channel_data.get("channels", [])
+        if channel.get("id") in channel_ids
+    }
+    unsupported = [cid for cid in channel_ids if cid not in channels]
+    if unsupported:
+        raise RuntimeError(f"Buffer channel IDs not found in the selected organization: {unsupported}")
+    requested_services = set(services or ["instagram", "tiktok"])
+    selected_channels = {
+        channel_id: channel
+        for channel_id, channel in channels.items()
+        if any(service in str(channel.get("service", "")).lower() for service in requested_services)
+    }
+    missing_services = [
+        service for service in requested_services
+        if not any(service in str(channel.get("service", "")).lower() for channel in selected_channels.values())
+    ]
+    if missing_services:
+        raise RuntimeError(f"No Buffer channel is configured for: {', '.join(sorted(missing_services))}")
+
+    size = os.path.getsize(video_path)
+    metadata = ",".join((
+        "filename " + base64.b64encode(os.path.basename(video_path).encode()).decode(),
+        "organizationId " + base64.b64encode(org_id.encode()).decode(),
+    ))
+    print(f"📡 Uploading MP4 to Buffer ({size} bytes)...")
+    with open(video_path, "rb") as video_file:
+        upload = requests.post(
+            "https://uploads.buffer.com/uploads",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Tus-Resumable": "1.0.0",
+                "Content-Type": "application/offset+octet-stream",
+                "Upload-Length": str(size),
+                "Upload-Metadata": metadata,
+            },
+            data=video_file,
+            timeout=120,
+        )
+    if upload.status_code != 201:
+        scope_hint = " The API key needs Buffer's assets:write scope." if upload.status_code == 403 else ""
+        raise RuntimeError(f"Buffer video upload failed ({upload.status_code}): {upload.text}.{scope_hint}")
+
+    asset = upload.json()
+    asset_id = asset.get("id")
+    if not asset_id or asset.get("status") == "failed":
+        raise RuntimeError(f"Buffer did not accept the MP4 asset: {asset}")
+    print(f"✅ Buffer video asset ready: {asset_id}")
+
+    mutation = """
+    mutation CreatePost($input: CreatePostInput!) {
+      createPost(input: $input) {
+        ... on PostActionSuccess { post { id status } }
+        ... on MutationError { message }
+      }
+    }
+    """
+    caption = sanitize_caption(caption, max_hashtags=5)
+    successes = []
+    failures = []
+    for channel_id, channel in selected_channels.items():
+        service = str(channel.get("service", "")).lower()
+        metadata = None
+        if "instagram" in service:
+            metadata = {"instagram": {"type": "reel", "shouldShareToFeed": True}}
+        elif "tiktok" not in service:
+            print(f"⏭️ Skipping non-video social channel {channel_id} ({service})")
+            continue
+
+        post_input = {
+            "text": caption,
+            "channelId": channel_id,
+            "schedulingType": "automatic",
+            "mode": "customScheduled" if due_at else "addToQueue",
+            "assets": [{"video": {"id": asset_id, "metadata": {"thumbnailOffset": 1000}}}],
+        }
+        if due_at:
+            post_input["dueAt"] = due_at
+        if metadata:
+            post_input["metadata"] = metadata
+
+        result = query_graphql(api_key, mutation, {"input": post_input}).get("createPost", {})
+        if result.get("post"):
+            post_id = result["post"]["id"]
+            label = "Instagram Reel" if "instagram" in service else "TikTok video"
+            print(f"✅ Scheduled {label} for {channel.get('displayName') or channel.get('name') or channel_id} (Post ID: {post_id})")
+            successes.append(channel_id)
+        else:
+            message = result.get("message", "Unknown Buffer post error")
+            print(f"❌ Buffer failed for channel {channel_id}: {message}")
+            failures.append((channel_id, message))
+
+    if not successes:
+        raise RuntimeError(f"No TikTok or Instagram video posts were scheduled. Failures: {failures}")
+    if failures:
+        raise RuntimeError(f"Some Buffer channels failed: {failures}")
+    return successes
 
 def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=None):
     """
