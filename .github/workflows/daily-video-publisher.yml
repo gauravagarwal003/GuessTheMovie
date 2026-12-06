@@ -5,8 +5,9 @@ permissions:
 
 on:
   schedule:
-    # Run at 10:00 AM PST (11:00 AM PDT during daylight saving time).
-    - cron: '0 18 * * *'
+    # Run at 10:05 AM Pacific; offset from the top of the hour to reduce GitHub queue delays.
+    - cron: '5 10 * * *'
+      timezone: America/Los_Angeles
   workflow_dispatch:
     inputs:
       target_date:
