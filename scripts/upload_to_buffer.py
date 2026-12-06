@@ -18,48 +18,33 @@ import requests
 
 BUFFER_GRAPHQL_URL = "https://api.buffer.com"
 
-def upload_slide_to_temp_host(file_path):
-    """
-    Uploads a slide to an ephemeral hosting service (automatically deleted after a few hours)
-    so Buffer can download the image without committing or saving it to GitHub.
-    """
-    filename = os.path.basename(file_path)
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; GuessTheMovieBot/1.0)"}
-
-    # 1. Primary: Litterbox (catbox.moe temporary service, 24h retention)
-    try:
-        with open(file_path, "rb") as f:
-            data = {"reqtype": "fileupload", "time": "24h"}
-            resp = requests.post(
-                "https://litterbox.catbox.moe/resources/internals/api.php",
-                data=data,
-                files={"fileToUpload": f},
-                headers=headers,
-                timeout=25,
-            )
-            if resp.status_code == 200 and resp.text.strip().startswith("http"):
-                return resp.text.strip()
-    except Exception as e:
-        print(f"   ⚠️ Primary ephemeral host failed for {filename}: {e}")
-
-    # 2. Fallback: Uguu.se (3h retention)
-    try:
-        with open(file_path, "rb") as f:
-            resp = requests.post(
-                "https://uguu.se/upload",
-                files={"files[]": f},
-                headers=headers,
-                timeout=25,
-            )
-            if resp.status_code == 200:
-                rj = resp.json()
-                files = rj.get("files", [])
-                if files and files[0].get("url"):
-                    return files[0]["url"]
-    except Exception as e:
-        print(f"   ⚠️ Fallback ephemeral host failed for {filename}: {e}")
-
-    raise RuntimeError(f"Could not host slide {filename} ephemerally for Buffer dispatch.")
+def upload_image_to_buffer(file_path, api_key, organization_id):
+    """Upload one carousel slide directly to Buffer and return its ready asset ID."""
+    size = os.path.getsize(file_path)
+    metadata = ",".join((
+        "filename " + base64.b64encode(os.path.basename(file_path).encode()).decode(),
+        "organizationId " + base64.b64encode(organization_id.encode()).decode(),
+    ))
+    with open(file_path, "rb") as image_file:
+        response = requests.post(
+            "https://uploads.buffer.com/uploads",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Tus-Resumable": "1.0.0",
+                "Content-Type": "application/offset+octet-stream",
+                "Upload-Length": str(size),
+                "Upload-Metadata": metadata,
+            },
+            data=image_file,
+            timeout=60,
+        )
+    if response.status_code != 201:
+        scope_hint = " The API key needs Buffer's assets:write scope." if response.status_code == 403 else ""
+        raise RuntimeError(f"Buffer image upload failed for {os.path.basename(file_path)} ({response.status_code}): {response.text}.{scope_hint}")
+    asset = response.json()
+    if not asset.get("id") or asset.get("status") != "ready" or asset.get("type") != "image":
+        raise RuntimeError(f"Buffer did not accept image {os.path.basename(file_path)}: {asset}")
+    return asset["id"]
 
 def query_graphql(api_key, query_str, variables=None):
     headers = {
@@ -383,14 +368,14 @@ def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=
     if not slide_files:
         raise FileNotFoundError(f"No slides found in {carousel_dir}")
 
-    # 2. Upload slides to ephemeral hosting so Buffer gets direct HTTPS URLs (not saved in Git)
+    # 2. Upload each slide directly to Buffer so publishing does not depend on temporary hosts.
     assets = []
-    print(f"📡 Uploading {len(slide_files)} slides to ephemeral hosting for Buffer (zero git commits)...")
+    print(f"📡 Uploading {len(slide_files)} slides directly to Buffer...")
     for idx, sf in enumerate(slide_files, 1):
         file_path = os.path.join(carousel_dir, sf)
-        temp_url = upload_slide_to_temp_host(file_path)
-        print(f"   ✓ Slide {idx}: {temp_url}")
-        assets.append({"image": {"url": temp_url}})
+        asset_id = upload_image_to_buffer(file_path, api_key, org_id)
+        print(f"   ✓ Uploaded slide {idx}/{len(slide_files)}")
+        assets.append({"image": {"id": asset_id}})
 
     mutation = """
     mutation CreatePost($input: CreatePostInput!) {

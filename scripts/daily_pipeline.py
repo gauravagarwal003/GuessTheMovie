@@ -174,7 +174,7 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
         print("❌ YouTube publishing failed. Check the OAuth token configured in YOUTUBE_TOKEN_JSON.")
         return False
     if social_dispatch_error:
-        print("❌ Social video publishing failed. Check Buffer API scopes and channel connections.")
+        print("❌ Social carousel publishing failed. Check Buffer API scopes and channel connections.")
         return False
     return True
 
