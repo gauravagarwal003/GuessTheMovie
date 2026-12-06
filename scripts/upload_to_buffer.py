@@ -263,9 +263,25 @@ def post_video_to_buffer(video_path, caption, api_key, channel_ids, due_at=None,
             post_input["metadata"] = metadata
 
         result = query_graphql(api_key, mutation, {"input": post_input}).get("createPost", {})
+        if (
+            not result.get("post")
+            and "instagram" in service
+            and "personal profile" in result.get("message", "").lower()
+        ):
+            reminder_input = dict(post_input)
+            reminder_input["schedulingType"] = "notification"
+            reminder_input["mode"] = "addToQueue"
+            reminder_input.pop("dueAt", None)
+            result = query_graphql(api_key, mutation, {"input": reminder_input}).get("createPost", {})
+            if result.get("post"):
+                print(
+                    "📲 Created Instagram Reel reminder for "
+                    f"{channel.get('displayName') or channel.get('name') or channel_id}; "
+                    "finish publishing in the Buffer mobile app."
+                )
         if result.get("post"):
             post_id = result["post"]["id"]
-            label = "Instagram Reel" if "instagram" in service else "TikTok video"
+            label = "Instagram Reel/reminder" if "instagram" in service else "TikTok video"
             print(f"✅ Scheduled {label} for {channel.get('displayName') or channel.get('name') or channel_id} (Post ID: {post_id})")
             successes.append(channel_id)
         else:
