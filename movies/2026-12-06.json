@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-06",
+  "movieID": "rio-2011",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "15",
+      "date": "January 10, 2023",
+      "username": "evni",
+      "numLikes": "611",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/5/8/8/9/8/3/6/shard/avtr-0-80-0-80-crop.jpg?v=bf44febc4d",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>the soundtrack was MADE for the fifa world cup</p>\n",
+      "link": "https://letterboxd.com/evni/film/rio-2011/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "14",
+      "date": "April 22, 2021",
+      "username": "james💫",
+      "numLikes": "1065",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/1/0/4/8/3/2/shard/avtr-0-80-0-80-crop.jpg?v=7991dcdfec",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>every brazilian household had this on repeat during their childhood</p>\n",
+      "link": "https://letterboxd.com/demyvarda/film/rio-2011/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "8",
+      "date": "February 17, 2022",
+      "username": "Lauren",
+      "numLikes": "1281",
+      "rating": "3.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/4/7/0/4/5/4/3/shard/avtr-0-80-0-80-crop.jpg?v=f7372773b9",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>It makes me mad that he couldn’t fly like literally just fly</p>\n",
+      "link": "https://letterboxd.com/baz_/film/rio-2011/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "13",
+      "date": "November 3, 2020",
+      "username": "milo",
+      "numLikes": "5288",
+      "rating": "",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/twitter/8/8/5/6/8/0/shard/blob-0-80-0-80-crop.png?v=6deb71b647",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>they were like we wrote a gay virgin ocd anxiety bird and we know exactly who we need to voice it</p>\n",
+      "link": "https://letterboxd.com/millo/film/rio-2011/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "13",
+      "date": "May 30, 2020",
+      "username": "kiara",
+      "numLikes": "407",
+      "rating": "1.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/5/5/2/4/9/6/shard/avtr-0-80-0-80-crop.jpg?v=7581ce384b",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>i hate this movie so much it just makes me so angry to see a dumb blue bird with jessie eisenberg’s voice mess everything up bc he couldn’t fly</p>\n",
+      "link": "https://letterboxd.com/poeticfiim/film/rio-2011/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B0bU1FceI",
+    "prime-video": "https://link.amazon/A02ZAJfWM"
+  }
+}
