@@ -172,6 +172,42 @@ def run_setup(api_key):
     print(f'BUFFER_CHANNEL_IDS="{",".join(all_ids)}"')
     print("-------------------------------------------------------\n")
 
+def list_channels(api_key, configured_channel_ids=None):
+    """Print non-secret Buffer channel state and compare it with configured IDs."""
+    org_data = query_graphql(api_key, "query { account { organizations { id } } }")
+    orgs = org_data.get("account", {}).get("organizations", [])
+    if not orgs:
+        raise RuntimeError("No Buffer organization is available for this API key.")
+    data = query_graphql(
+        api_key,
+        """
+        query GetChannels($input: ChannelsInput!) {
+          channels(input: $input) {
+            id
+            name
+            displayName
+            service
+            type
+            descriptor
+            externalLink
+            isDisconnected
+            isLocked
+            isQueuePaused
+          }
+        }
+        """,
+        {"input": {"organizationId": orgs[0]["id"]}},
+    )
+    configured = set(configured_channel_ids or [])
+    channels = data.get("channels", [])
+    for channel in channels:
+        channel["configuredInWorkflow"] = channel.get("id") in configured
+    print(json.dumps(channels, indent=2))
+    missing = sorted(configured - {channel.get("id") for channel in channels})
+    if missing:
+        print(json.dumps({"configuredChannelIdsMissingFromBuffer": missing}, indent=2))
+    return channels
+
 def sanitize_caption(caption, max_hashtags=5):
     """
     Instagram enforces a strict limit of max 5 hashtags per post via Buffer.
@@ -464,6 +500,7 @@ def main():
     parser.add_argument("--setup", action="store_true", help="Query Buffer account and show Channel IDs")
     parser.add_argument("--inspect-post", help="Inspect one Buffer post by ID")
     parser.add_argument("--delete-post", help="Cancel a pending Buffer post by ID")
+    parser.add_argument("--list-channels", action="store_true", help="Inspect connected Buffer channels without exposing the API key")
     parser.add_argument("--carousel", help="Path to carousel folder with 7 slides")
     parser.add_argument("--caption", help="Post caption")
     parser.add_argument("--api-key", help="Buffer API Developer Key")
@@ -484,6 +521,10 @@ def main():
         return
     if args.delete_post:
         delete_pending_buffer_post(api_key, args.delete_post)
+        return
+    if args.list_channels:
+        channel_ids = [c.strip() for c in os.environ.get("BUFFER_CHANNEL_IDS", "").split(",") if c.strip()]
+        list_channels(api_key, channel_ids)
         return
 
     if not args.carousel or not os.path.exists(args.carousel):

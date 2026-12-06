@@ -31,6 +31,7 @@ on:
         default: none
         options:
           - none
+          - channels
           - inspect
           - delete
       buffer_post_id:
@@ -83,12 +84,17 @@ jobs:
           BUFFER_ACTION: ${{ github.event.inputs.buffer_action }}
           BUFFER_POST_ID: ${{ github.event.inputs.buffer_post_id }}
         run: |
-          if [ "$BUFFER_ACTION" = "inspect" ] || [ "$BUFFER_ACTION" = "delete" ]; then
-            if [ -z "$BUFFER_POST_ID" ] || [ -z "$BUFFER_API_KEY" ]; then
-              echo "Buffer action requires a post ID and BUFFER_API_KEY."
+          if [ "$BUFFER_ACTION" = "channels" ] || [ "$BUFFER_ACTION" = "inspect" ] || [ "$BUFFER_ACTION" = "delete" ]; then
+            if [ -z "$BUFFER_API_KEY" ]; then
+              echo "Buffer action requires BUFFER_API_KEY."
               exit 1
             fi
-            if [ "$BUFFER_ACTION" = "inspect" ]; then
+            if [ "$BUFFER_ACTION" = "channels" ]; then
+              python scripts/upload_to_buffer.py --list-channels
+            elif [ -z "$BUFFER_POST_ID" ]; then
+              echo "Buffer post action requires a post ID."
+              exit 1
+            elif [ "$BUFFER_ACTION" = "inspect" ]; then
               python scripts/upload_to_buffer.py --inspect-post "$BUFFER_POST_ID"
             else
               python scripts/upload_to_buffer.py --delete-post "$BUFFER_POST_ID"
