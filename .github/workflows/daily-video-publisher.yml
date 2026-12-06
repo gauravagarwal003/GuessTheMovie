@@ -38,6 +38,14 @@ on:
         description: 'Buffer post ID for inspect/delete actions'
         required: false
         default: ''
+      youtube_action:
+        description: 'Verify YouTube OAuth without uploading a video'
+        required: false
+        type: choice
+        default: none
+        options:
+          - none
+          - verify-auth
 
 jobs:
   render_and_publish:
@@ -83,6 +91,7 @@ jobs:
           INSTAGRAM_WEBHOOK_URL: ${{ secrets.INSTAGRAM_WEBHOOK_URL }}
           BUFFER_ACTION: ${{ github.event.inputs.buffer_action }}
           BUFFER_POST_ID: ${{ github.event.inputs.buffer_post_id }}
+          YOUTUBE_ACTION: ${{ github.event.inputs.youtube_action }}
         run: |
           if [ "$BUFFER_ACTION" = "channels" ] || [ "$BUFFER_ACTION" = "inspect" ] || [ "$BUFFER_ACTION" = "delete" ]; then
             if [ -z "$BUFFER_API_KEY" ]; then
@@ -99,6 +108,15 @@ jobs:
             else
               python scripts/upload_to_buffer.py --delete-post "$BUFFER_POST_ID"
             fi
+            exit 0
+          fi
+
+          if [ "$YOUTUBE_ACTION" = "verify-auth" ]; then
+            if [ ! -s scripts/youtube_token.json ]; then
+              echo "YOUTUBE_TOKEN_JSON is missing or empty."
+              exit 1
+            fi
+            python scripts/upload_to_youtube.py --check-auth
             exit 0
           fi
 

@@ -95,9 +95,22 @@ def upload_short(youtube, file_path, title, description, tags, privacy_status="p
     print(f"🎉 Success! Video uploaded: https://www.youtube.com/shorts/{video_id}")
     return video_id
 
+def check_youtube_auth(client_secrets_file):
+    """Verify OAuth refresh and the connected YouTube channel without publishing."""
+    youtube = get_authenticated_service(client_secrets_file)
+    response = youtube.channels().list(part="id,snippet", mine=True).execute()
+    channels = response.get("items", [])
+    if not channels:
+        raise RuntimeError("YouTube OAuth succeeded, but no channel was returned for this account.")
+    for channel in channels:
+        snippet = channel.get("snippet", {})
+        print(f"✅ YouTube OAuth works for channel: {snippet.get('title', '(untitled)')} ({channel.get('id')})")
+    return channels
+
 def main():
     parser = argparse.ArgumentParser(description="Upload video to YouTube Shorts")
     parser.add_argument("--video", help="Path to MP4 video")
+    parser.add_argument("--check-auth", action="store_true", help="Verify YouTube OAuth and channel access without uploading")
     parser.add_argument(
         "--reauthorize",
         action="store_true",
@@ -123,8 +136,16 @@ def main():
             sys.exit(1)
         return
 
+    if args.check_auth:
+        try:
+            check_youtube_auth(args.client_secrets)
+        except Exception as e:
+            print(f"YouTube authorization check failed: {e}")
+            sys.exit(1)
+        return
+
     if not args.video:
-        parser.error("--video is required unless --reauthorize is specified")
+        parser.error("--video is required unless --reauthorize or --check-auth is specified")
 
     if not os.path.exists(args.video):
         print(f"❌ Video file does not exist: {args.video}")
