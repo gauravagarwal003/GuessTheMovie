@@ -1,12 +1,20 @@
 name: Daily Video & Carousel Publisher (YouTube, TikTok, Instagram)
 
 permissions:
+  actions: read
   contents: write
+
+concurrency:
+  group: daily-publisher-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 on:
   schedule:
-    # Run at 10:05 AM Pacific; offset from the top of the hour to reduce GitHub queue delays.
+    # Primary run at 10:05 AM Pacific, away from GitHub's busy top-of-hour window.
     - cron: '5 10 * * *'
+      timezone: America/Los_Angeles
+    # Backup run if GitHub drops the primary schedule event.
+    - cron: '35 10 * * *'
       timezone: America/Los_Angeles
   workflow_dispatch:
     inputs:
@@ -92,7 +100,19 @@ jobs:
           BUFFER_ACTION: ${{ github.event.inputs.buffer_action }}
           BUFFER_POST_ID: ${{ github.event.inputs.buffer_post_id }}
           YOUTUBE_ACTION: ${{ github.event.inputs.youtube_action }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            LOCAL_DATE="$(TZ=America/Los_Angeles date +%F)"
+            DAY_START_UTC="$(TZ=America/Los_Angeles date -d "$LOCAL_DATE 00:00" -u +%Y-%m-%dT%H:%M:%SZ)"
+            PRIOR_RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily-video-publisher.yml/runs?event=schedule&per_page=100" \
+              --jq "[.workflow_runs[] | select(.id != ($GITHUB_RUN_ID|tonumber) and .created_at >= \"$DAY_START_UTC\")] | length")"
+            if [ "$PRIOR_RUNS" -gt 0 ]; then
+              echo "A scheduled publish run already started today ($LOCAL_DATE); skipping duplicate schedule."
+              exit 0
+            fi
+          fi
+
           if [ "$BUFFER_ACTION" = "channels" ] || [ "$BUFFER_ACTION" = "inspect" ] || [ "$BUFFER_ACTION" = "delete" ]; then
             if [ -z "$BUFFER_API_KEY" ]; then
               echo "Buffer action requires BUFFER_API_KEY."
