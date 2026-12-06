@@ -24,6 +24,19 @@ on:
           - instagram
           - tiktok
           - youtube
+      buffer_action:
+        description: 'Buffer post action (for inspection or canceling a pending post)'
+        required: false
+        type: choice
+        default: none
+        options:
+          - none
+          - inspect
+          - delete
+      buffer_post_id:
+        description: 'Buffer post ID for inspect/delete actions'
+        required: false
+        default: ''
 
 jobs:
   render_and_publish:
@@ -67,7 +80,22 @@ jobs:
           TIKTOK_WEBHOOK_URL: ${{ secrets.TIKTOK_WEBHOOK_URL }}
           SOCIAL_WEBHOOK_URL: ${{ secrets.SOCIAL_WEBHOOK_URL }}
           INSTAGRAM_WEBHOOK_URL: ${{ secrets.INSTAGRAM_WEBHOOK_URL }}
+          BUFFER_ACTION: ${{ github.event.inputs.buffer_action }}
+          BUFFER_POST_ID: ${{ github.event.inputs.buffer_post_id }}
         run: |
+          if [ "$BUFFER_ACTION" = "inspect" ] || [ "$BUFFER_ACTION" = "delete" ]; then
+            if [ -z "$BUFFER_POST_ID" ] || [ -z "$BUFFER_API_KEY" ]; then
+              echo "Buffer action requires a post ID and BUFFER_API_KEY."
+              exit 1
+            fi
+            if [ "$BUFFER_ACTION" = "inspect" ]; then
+              python scripts/upload_to_buffer.py --inspect-post "$BUFFER_POST_ID"
+            else
+              python scripts/upload_to_buffer.py --delete-post "$BUFFER_POST_ID"
+            fi
+            exit 0
+          fi
+
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             TARGET_DATE="$(TZ=America/Los_Angeles date +%F)"
           fi

@@ -92,18 +92,18 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
             print(f"⚠️ YouTube upload error: {e}")
             youtube_upload_error = e
 
-    # Check for Buffer integration (video posts to TikTok and Instagram Reels)
+    # Check for Buffer integration (photo carousels to TikTok and Instagram)
     buffer_api_key = os.environ.get("BUFFER_API_KEY") or os.environ.get("BUFFER_ACCESS_TOKEN")
     buffer_channels = [p.strip() for p in os.environ.get("BUFFER_CHANNEL_IDS", "").split(",") if p.strip()]
     social_dispatch_error = None
 
-    if (upload_tiktok or upload_instagram) and buffer_api_key and buffer_channels and video_path:
-        print("\n▶️ Step 4 & 5: Scheduling video to Buffer (TikTok & Instagram Reel)...")
+    if (upload_tiktok or upload_instagram) and buffer_api_key and buffer_channels and carousel_dir:
+        print("\n▶️ Step 4 & 5: Scheduling photo carousel to Buffer (TikTok & Instagram)...")
         try:
             import upload_to_buffer
             due_at = (datetime.now(timezone.utc) + timedelta(minutes=3)).isoformat(timespec="seconds").replace("+00:00", "Z")
-            upload_to_buffer.post_video_to_buffer(
-                video_path,
+            scheduled = upload_to_buffer.post_carousel_to_buffer(
+                carousel_dir,
                 social_caption,
                 buffer_api_key,
                 buffer_channels,
@@ -115,10 +115,12 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
                     ) if enabled
                 ],
             )
+            if not scheduled:
+                raise RuntimeError("Buffer did not schedule any social carousels.")
             upload_tiktok = False
             upload_instagram = False
         except Exception as e:
-            print(f"⚠️ Buffer video dispatch error: {e}")
+            print(f"⚠️ Buffer carousel dispatch error: {e}")
             social_dispatch_error = e
             # A partial Buffer success must not be sent a second time through a fallback.
             upload_tiktok = False

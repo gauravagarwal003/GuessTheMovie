@@ -79,6 +79,50 @@ def query_graphql(api_key, query_str, variables=None):
         raise RuntimeError(f"Buffer GraphQL error: {res_json['errors']}")
     return res_json.get("data", {})
 
+def inspect_buffer_post(api_key, post_id):
+    query = """
+    query InspectPost($input: PostInput!) {
+      post(input: $input) {
+        id
+        status
+        text
+        dueAt
+        sentAt
+        notificationStatus
+        allowedActions
+      }
+    }
+    """
+    data = query_graphql(api_key, query, {"input": {"id": post_id}})
+    post = data.get("post")
+    if not post:
+        raise RuntimeError(f"Buffer post {post_id} was not found.")
+    print(json.dumps(post, indent=2))
+    return post
+
+def delete_pending_buffer_post(api_key, post_id):
+    post = inspect_buffer_post(api_key, post_id)
+    status = str(post.get("status", "")).lower()
+    deletable_statuses = {"draft", "buffer", "scheduled", "error", "needs_approval"}
+    if status not in deletable_statuses or "deletePost" not in post.get("allowedActions", []):
+        raise RuntimeError(
+            f"Post {post_id} is {status or 'in an unknown state'} and cannot be safely canceled from Buffer."
+        )
+
+    mutation = """
+    mutation DeletePost($input: DeletePostInput!) {
+      deletePost(input: $input) {
+        ... on DeletePostSuccess { id }
+        ... on MutationError { message }
+      }
+    }
+    """
+    result = query_graphql(api_key, mutation, {"input": {"id": post_id}}).get("deletePost", {})
+    if not result.get("id"):
+        raise RuntimeError(result.get("message", f"Buffer did not delete post {post_id}."))
+    print(f"✅ Canceled pending Buffer post {result['id']}")
+    return result["id"]
+
 def run_setup(api_key):
     """Fetches user organization and connected channel IDs."""
     print("\n🔍 Connecting to Buffer GraphQL API...")
@@ -295,11 +339,45 @@ def post_video_to_buffer(video_path, caption, api_key, channel_ids, due_at=None,
         raise RuntimeError(f"Some Buffer channels failed: {failures}")
     return successes
 
-def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=None):
+def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=None, services=None):
     """
     Creates a scheduled Reminder post in Buffer for each channel with the 7 slides.
     """
     caption = sanitize_caption(caption, max_hashtags=5)
+    org_data = query_graphql(api_key, "query { account { organizations { id } } }")
+    orgs = org_data.get("account", {}).get("organizations", [])
+    if not orgs:
+        raise RuntimeError("No Buffer organization is available for this API key.")
+    org_id = orgs[0]["id"]
+    channel_data = query_graphql(
+        api_key,
+        """
+        query GetChannels($input: ChannelsInput!) {
+          channels(input: $input) { id service displayName name }
+        }
+        """,
+        {"input": {"organizationId": org_id}},
+    )
+    channels = {
+        channel["id"]: channel
+        for channel in channel_data.get("channels", [])
+        if channel.get("id") in channel_ids
+    }
+    unsupported = [cid for cid in channel_ids if cid not in channels]
+    if unsupported:
+        raise RuntimeError(f"Buffer channel IDs not found in the selected organization: {unsupported}")
+    requested_services = set(services or ["instagram", "tiktok"])
+    selected_channels = {
+        channel_id: channel
+        for channel_id, channel in channels.items()
+        if any(service in str(channel.get("service", "")).lower() for service in requested_services)
+    }
+    missing_services = [
+        service for service in requested_services
+        if not any(service in str(channel.get("service", "")).lower() for channel in selected_channels.values())
+    ]
+    if missing_services:
+        raise RuntimeError(f"No Buffer channel is configured for: {', '.join(sorted(missing_services))}")
     # 1. Gather sorted slide files
     slide_files = sorted([f for f in os.listdir(carousel_dir) if f.startswith("slide_") and f.endswith(".png")])
     if not slide_files:
@@ -331,16 +409,22 @@ def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=
     """
 
     successes = 0
-    for ch_id in channel_ids:
+    failures = []
+    for ch_id, channel in selected_channels.items():
+        service = str(channel.get("service", "")).lower()
         variables = {
             "input": {
                 "text": caption,
                 "channelId": ch_id,
                 "schedulingType": "automatic",
                 "mode": "customScheduled" if due_at else "addToQueue",
-                "assets": assets
+                "assets": assets,
             }
         }
+        if "instagram" in service:
+            variables["input"]["metadata"] = {
+                "instagram": {"type": "post", "shouldShareToFeed": True}
+            }
         if due_at:
             variables["input"]["dueAt"] = due_at
         try:
@@ -354,40 +438,47 @@ def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=
                 msg = create_res.get("message", "Unknown error")
                 print(f"   ⚠️ Buffer error for channel {ch_id}: {msg}")
                 if "personal profile" in msg.lower() or "notification scheduling" in msg.lower():
-                    variables["input"]["schedulingType"] = "notification"
-                    variables["input"]["mode"] = "addToQueue"
-                    variables["input"].pop("dueAt", None)
-                    variables["input"]["metadata"] = {
-                        "instagram": {
-                            "type": "post",
-                            "shouldShareToFeed": True,
-                        }
-                    }
-                    retry = query_graphql(api_key, mutation, variables)
+                    retry_input = dict(variables["input"])
+                    retry_input["schedulingType"] = "notification"
+                    retry_input["mode"] = "addToQueue"
+                    retry_input.pop("dueAt", None)
+                    retry = query_graphql(api_key, mutation, {"input": retry_input})
                     retry_res = retry.get("createPost", {})
                     if "post" in retry_res:
-                        print(f"   ✅ Instagram notification/reminder created for channel {ch_id} (Post ID: {retry_res['post']['id']})")
+                        print(f"   ✅ Instagram carousel reminder created for {channel.get('displayName') or channel.get('name') or ch_id} (Post ID: {retry_res['post']['id']})")
                         successes += 1
                     else:
-                        print(f"   ⚠️ Buffer notification retry failed for channel {ch_id}: {retry_res.get('message', 'Unknown error')}")
+                        retry_message = retry_res.get("message", "Unknown error")
+                        print(f"   ⚠️ Buffer notification retry failed for channel {ch_id}: {retry_message}")
+                        failures.append((ch_id, retry_message))
                 elif "future" in msg.lower():
-                    variables["input"]["mode"] = "addToQueue"
-                    variables["input"].pop("dueAt", None)
-                    retry = query_graphql(api_key, mutation, variables)
+                    retry_input = dict(variables["input"])
+                    retry_input["mode"] = "addToQueue"
+                    retry_input.pop("dueAt", None)
+                    retry = query_graphql(api_key, mutation, {"input": retry_input})
                     retry_res = retry.get("createPost", {})
                     if "post" in retry_res:
                         print(f"   ✅ Added TikTok post to Buffer queue for channel {ch_id} (Post ID: {retry_res['post']['id']})")
                         successes += 1
                     else:
-                        print(f"   ⚠️ Buffer queue retry failed for channel {ch_id}: {retry_res.get('message', 'Unknown error')}")
+                        retry_message = retry_res.get("message", "Unknown error")
+                        print(f"   ⚠️ Buffer queue retry failed for channel {ch_id}: {retry_message}")
+                        failures.append((ch_id, retry_message))
+                else:
+                    failures.append((ch_id, msg))
         except Exception as e:
             print(f"   ❌ Failed to schedule for channel {ch_id}: {e}")
+            failures.append((ch_id, str(e)))
 
+    if failures:
+        raise RuntimeError(f"Some Buffer channels failed: {failures}")
     return successes > 0
 
 def main():
     parser = argparse.ArgumentParser(description="Buffer Carousel & Reminder Publisher")
     parser.add_argument("--setup", action="store_true", help="Query Buffer account and show Channel IDs")
+    parser.add_argument("--inspect-post", help="Inspect one Buffer post by ID")
+    parser.add_argument("--delete-post", help="Cancel a pending Buffer post by ID")
     parser.add_argument("--carousel", help="Path to carousel folder with 7 slides")
     parser.add_argument("--caption", help="Post caption")
     parser.add_argument("--api-key", help="Buffer API Developer Key")
@@ -401,6 +492,13 @@ def main():
 
     if args.setup:
         run_setup(api_key)
+        return
+
+    if args.inspect_post:
+        inspect_buffer_post(api_key, args.inspect_post)
+        return
+    if args.delete_post:
+        delete_pending_buffer_post(api_key, args.delete_post)
         return
 
     if not args.carousel or not os.path.exists(args.carousel):
