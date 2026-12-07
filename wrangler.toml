@@ -8,7 +8,8 @@ main = "workers/sync-worker.js"
 # DROPBOX_APP_SECRET
 # DROPBOX_REFRESH_TOKEN
 # GITHUB_TOKEN (for committing back to repo)
+# GITHUB_ACTIONS_TOKEN (for dispatching the daily publisher; Actions: write)
 
-# Cron trigger for daily movie sync (9:00 PM PST = 5:00 AM UTC next day)
+# Daily movie sync plus a 15-minute publisher watchdog (active 10 AM-noon Pacific).
 [triggers]
-crons = ["0 5 * * *"]
+crons = ["0 5 * * *", "*/15 * * * *"]

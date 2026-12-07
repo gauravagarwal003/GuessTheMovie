@@ -1,10 +1,33 @@
 /**
  * Cloudflare Worker for syncing movie data from Dropbox
- * This worker runs on a schedule (cron trigger) to download and commit movie data
+ * This worker syncs movie data and dispatches the daily publisher on a separate cron.
  */
+
+const MOVIE_SYNC_CRON = '0 5 * * *';
+const PUBLISHER_WATCHDOG_CRON = '*/15 * * * *';
+const PUBLISHER_WINDOW_START_MINUTE = 10 * 60;
+const PUBLISHER_WINDOW_END_MINUTE = 12 * 60;
+const PACIFIC_TIME_ZONE = 'America/Los_Angeles';
+const GITHUB_OWNER = 'gauravagarwal003';
+const GITHUB_REPO = 'GuessTheMovie';
+const PUBLISHER_WORKFLOW = 'daily-video-publisher.yml';
 
 export default {
   async scheduled(event, env, ctx) {
+    if (event?.cron === PUBLISHER_WATCHDOG_CRON) {
+      try {
+        return await dispatchDailyPublisher(env, event.scheduledTime);
+      } catch (error) {
+        console.error('Error dispatching daily publisher:', error);
+        throw error;
+      }
+    }
+
+    if (event?.cron && event.cron !== MOVIE_SYNC_CRON) {
+      console.error(`Unexpected cron trigger: ${event.cron}`);
+      return new Response(`Unexpected cron trigger: ${event.cron}`, { status: 400 });
+    }
+
     console.log('Starting scheduled movie sync...');
     
     try {
@@ -66,6 +89,99 @@ export default {
     return new Response('Guess The Movie Sync Worker', { status: 200 });
   }
 };
+
+async function dispatchDailyPublisher(env, scheduledTime) {
+  if (!env.GITHUB_ACTIONS_TOKEN) {
+    throw new Error('GITHUB_ACTIONS_TOKEN is not configured for the publisher watchdog.');
+  }
+
+  const now = new Date(scheduledTime);
+  const { localDate, minuteOfDay } = getPacificTime(now);
+  if (minuteOfDay < PUBLISHER_WINDOW_START_MINUTE || minuteOfDay >= PUBLISHER_WINDOW_END_MINUTE) {
+    return new Response('Outside the daily publisher watchdog window.', { status: 200 });
+  }
+
+  const headers = {
+    'Authorization': `Bearer ${env.GITHUB_ACTIONS_TOKEN}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2026-03-10',
+    'User-Agent': 'GuessTheMovie-Cloudflare-Publisher'
+  };
+  const runsUrl = new URL(
+    `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${PUBLISHER_WORKFLOW}/runs`
+  );
+  runsUrl.searchParams.set('branch', 'main');
+  runsUrl.searchParams.set('per_page', '100');
+
+  const runsResponse = await fetch(runsUrl, { headers });
+  if (!runsResponse.ok) {
+    throw new Error(`Failed to check GitHub publisher runs (${runsResponse.status}): ${await runsResponse.text()}`);
+  }
+
+  const runData = await runsResponse.json();
+  const dailyPublisherRun = (runData.workflow_runs || []).find(run => {
+    const title = run.display_title || '';
+    return title.startsWith('Daily publish [')
+      && title.includes('[all]')
+      && getPacificTime(new Date(run.created_at)).localDate === localDate;
+  });
+
+  if (dailyPublisherRun) {
+    console.log(
+      `Daily publish already started for ${localDate} ` +
+      `(event: ${dailyPublisherRun.event}, status: ${dailyPublisherRun.status}, ` +
+      `conclusion: ${dailyPublisherRun.conclusion || 'pending'}).`
+    );
+    return new Response('Daily publish already started.', { status: 200 });
+  }
+
+  const dispatchUrl =
+    `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${PUBLISHER_WORKFLOW}/dispatches`;
+  const dispatchResponse = await fetch(dispatchUrl, {
+    method: 'POST',
+    headers: {
+      ...headers,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      ref: 'main',
+      inputs: {
+        target_date: localDate,
+        platform: 'all',
+        buffer_action: 'none',
+        youtube_action: 'none',
+        trigger_source: 'cloudflare'
+      }
+    })
+  });
+
+  if (!dispatchResponse.ok) {
+    throw new Error(
+      `Failed to dispatch daily publisher (${dispatchResponse.status}): ${await dispatchResponse.text()}`
+    );
+  }
+
+  console.log(`Dispatched daily publisher for ${localDate} from the Cloudflare watchdog.`);
+  return new Response(`Daily publisher dispatched for ${localDate}.`, { status: 200 });
+}
+
+function getPacificTime(date) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: PACIFIC_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+
+  return {
+    localDate: `${values.year}-${values.month}-${values.day}`,
+    minuteOfDay: Number(values.hour) * 60 + Number(values.minute)
+  };
+}
 
 /**
  * Refresh the Dropbox access token using refresh token

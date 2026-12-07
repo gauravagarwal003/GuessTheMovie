@@ -16,8 +16,6 @@ import sys
 import json
 import argparse
 import subprocess
-from datetime import datetime, timedelta, timezone
-
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 from generate_short_video import (
@@ -92,72 +90,78 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
             print(f"⚠️ YouTube upload error: {e}")
             youtube_upload_error = e
 
-    # Check for Buffer integration (photo carousels to TikTok and Instagram)
+    # Buffer reminders let the creator select licensed/trending audio in each app.
     buffer_api_key = os.environ.get("BUFFER_API_KEY") or os.environ.get("BUFFER_ACCESS_TOKEN")
     buffer_channels = [p.strip() for p in os.environ.get("BUFFER_CHANNEL_IDS", "").split(",") if p.strip()]
-    social_dispatch_error = None
+    social_dispatch_errors = []
 
-    if (upload_tiktok or upload_instagram) and buffer_api_key and buffer_channels and carousel_dir:
-        print("\n▶️ Step 4 & 5: Scheduling photo carousel to Buffer (TikTok & Instagram)...")
-        try:
-            import upload_to_buffer
-            due_at = (datetime.now(timezone.utc) + timedelta(minutes=3)).isoformat(timespec="seconds").replace("+00:00", "Z")
-            scheduled = upload_to_buffer.post_carousel_to_buffer(
-                carousel_dir,
-                social_caption,
-                buffer_api_key,
-                buffer_channels,
-                due_at=due_at,
-                services=[
-                    service for enabled, service in (
-                        (upload_instagram, "instagram"),
-                        (upload_tiktok, "tiktok"),
-                    ) if enabled
-                ],
-            )
-            if not scheduled:
-                raise RuntimeError("Buffer did not schedule any social carousels.")
-            upload_tiktok = False
-            upload_instagram = False
-        except Exception as e:
-            print(f"⚠️ Buffer carousel dispatch error: {e}")
-            social_dispatch_error = e
-            # A partial Buffer success must not be sent a second time through a fallback.
-            upload_tiktok = False
-            upload_instagram = False
-
-    # 5. Post to TikTok
+    # 5. Send the photo carousel to TikTok as a reminder, not a silent auto-publish.
     if upload_tiktok:
-        print("\n▶️ Step 4: Dispatching to TikTok...")
+        print("\n▶️ Step 4: Creating TikTok photo-carousel reminder...")
         try:
             import upload_to_tiktok
-            target_to_post = carousel_dir if carousel_dir else video_path
-            token = os.environ.get("TIKTOK_ACCESS_TOKEN")
-            webhook = os.environ.get("TIKTOK_WEBHOOK_URL") or os.environ.get("SOCIAL_WEBHOOK_URL")
+            if not carousel_dir:
+                raise RuntimeError("TikTok Photo Mode requires the generated carousel.")
 
-            if token and video_path:
-                upload_to_tiktok.post_via_tiktok_api(video_path, social_caption, token)
-            elif webhook:
-                upload_to_tiktok.post_via_webhook(target_to_post, social_caption, webhook)
+            if buffer_api_key and buffer_channels:
+                import upload_to_buffer
+                created = upload_to_buffer.post_carousel_to_buffer(
+                    carousel_dir,
+                    social_caption,
+                    buffer_api_key,
+                    buffer_channels,
+                    services=["tiktok"],
+                    notification=True,
+                )
+                if not created:
+                    raise RuntimeError("Buffer did not create a TikTok carousel reminder.")
             else:
-                upload_to_tiktok.local_macos_helper(target_to_post, social_caption)
+                webhook = os.environ.get("TIKTOK_WEBHOOK_URL") or os.environ.get("SOCIAL_WEBHOOK_URL")
+                if webhook:
+                    dispatched = upload_to_tiktok.post_via_webhook(carousel_dir, social_caption, webhook)
+                    if not dispatched:
+                        raise RuntimeError("TikTok carousel webhook dispatch failed.")
+                elif os.environ.get("TIKTOK_ACCESS_TOKEN"):
+                    raise RuntimeError(
+                        "The configured TikTok API path uploads videos only; carousel reminders require Buffer or a webhook."
+                    )
+                else:
+                    upload_to_tiktok.local_macos_helper(carousel_dir, social_caption)
         except Exception as e:
-            print(f"⚠️ TikTok dispatch error: {e}")
+            print(f"⚠️ TikTok carousel dispatch error: {e}")
+            social_dispatch_errors.append(f"TikTok: {e}")
 
-    # 6. Post to Instagram
+    # 6. Send the generated video to Instagram as a Reel reminder.
     if upload_instagram:
-        print("\n▶️ Step 5: Dispatching to Instagram...")
+        print("\n▶️ Step 5: Creating Instagram Reel reminder...")
         try:
-            import upload_to_instagram
-            target_to_post = carousel_dir if carousel_dir else video_path
-            webhook = os.environ.get("INSTAGRAM_WEBHOOK_URL") or os.environ.get("SOCIAL_WEBHOOK_URL")
+            if not video_path:
+                raise RuntimeError("Instagram Reels require the generated video.")
 
-            if webhook:
-                upload_to_instagram.post_via_webhook(target_to_post, social_caption, webhook)
+            if buffer_api_key and buffer_channels:
+                import upload_to_buffer
+                created = upload_to_buffer.post_video_to_buffer(
+                    video_path,
+                    social_caption,
+                    buffer_api_key,
+                    buffer_channels,
+                    services=["instagram"],
+                    notification=True,
+                )
+                if not created:
+                    raise RuntimeError("Buffer did not create an Instagram Reel reminder.")
             else:
-                upload_to_instagram.local_macos_helper(target_to_post, social_caption)
+                import upload_to_instagram
+                webhook = os.environ.get("INSTAGRAM_WEBHOOK_URL") or os.environ.get("SOCIAL_WEBHOOK_URL")
+                if webhook:
+                    dispatched = upload_to_instagram.post_via_webhook(video_path, social_caption, webhook)
+                    if not dispatched:
+                        raise RuntimeError("Instagram Reel webhook dispatch failed.")
+                else:
+                    upload_to_instagram.local_macos_helper(video_path, social_caption)
         except Exception as e:
-            print(f"⚠️ Instagram dispatch error: {e}")
+            print(f"⚠️ Instagram Reel dispatch error: {e}")
+            social_dispatch_errors.append(f"Instagram: {e}")
 
     # 7. Reviewer Outreach Summary
     print("\n▶️ Step 6: Letterboxd Reviewer Outreach Links:")
@@ -173,8 +177,8 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
     if youtube_upload_error:
         print("❌ YouTube publishing failed. Check the OAuth token configured in YOUTUBE_TOKEN_JSON.")
         return False
-    if social_dispatch_error:
-        print("❌ Social carousel publishing failed. Check Buffer API scopes and channel connections.")
+    if social_dispatch_errors:
+        print(f"❌ Social publishing failed: {'; '.join(social_dispatch_errors)}")
         return False
     return True
 

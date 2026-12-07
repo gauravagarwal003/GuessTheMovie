@@ -1,5 +1,14 @@
 name: Daily Video & Carousel Publisher (YouTube, TikTok, Instagram)
 
+run-name: >-
+  ${{ github.event_name == 'schedule'
+      && format('Daily publish [schedule] [all] {0}', github.run_id)
+      || (inputs.buffer_action && inputs.buffer_action != 'none'
+          && format('Buffer {0}', inputs.buffer_action))
+      || (inputs.youtube_action && inputs.youtube_action != 'none'
+          && format('YouTube {0}', inputs.youtube_action))
+      || format('Daily publish [{0}] [{1}] {2}', inputs.trigger_source || 'manual', inputs.platform || 'all', inputs.target_date || 'today') }}
+
 permissions:
   actions: read
   contents: write
@@ -54,6 +63,14 @@ on:
         options:
           - none
           - verify-auth
+      trigger_source:
+        description: 'Publisher trigger source'
+        required: false
+        type: choice
+        default: manual
+        options:
+          - manual
+          - cloudflare
 
 jobs:
   render_and_publish:
@@ -105,10 +122,10 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             LOCAL_DATE="$(TZ=America/Los_Angeles date +%F)"
             DAY_START_UTC="$(TZ=America/Los_Angeles date -d "$LOCAL_DATE 00:00" -u +%Y-%m-%dT%H:%M:%SZ)"
-            PRIOR_RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily-video-publisher.yml/runs?event=schedule&per_page=100" \
-              --jq "[.workflow_runs[] | select(.id != ($GITHUB_RUN_ID|tonumber) and .created_at >= \"$DAY_START_UTC\")] | length")"
+            PRIOR_RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily-video-publisher.yml/runs?branch=main&per_page=100" \
+              --jq "[.workflow_runs[] | select(.id != ($GITHUB_RUN_ID|tonumber) and .created_at >= \"$DAY_START_UTC\" and (.display_title | startswith(\"Daily publish [\")) and (.display_title | contains(\"[all]\")) and ((.display_title | contains(\"[cloudflare]\")) or .conclusion == \"success\" or .status == \"queued\" or .status == \"in_progress\"))] | length")"
             if [ "$PRIOR_RUNS" -gt 0 ]; then
-              echo "A scheduled publish run already started today ($LOCAL_DATE); skipping duplicate schedule."
+              echo "A daily publish already succeeded, is running, or was attempted by Cloudflare today ($LOCAL_DATE); skipping this schedule."
               exit 0
             fi
           fi

@@ -225,8 +225,8 @@ def sanitize_caption(caption, max_hashtags=5):
             clean_words.append(w)
     return " ".join(clean_words)
 
-def post_video_to_buffer(video_path, caption, api_key, channel_ids, due_at=None, services=None):
-    """Upload one MP4 asset to Buffer and schedule it as TikTok video / Instagram Reel."""
+def post_video_to_buffer(video_path, caption, api_key, channel_ids, due_at=None, services=None, notification=False):
+    """Upload one MP4 asset to Buffer as a TikTok video or Instagram Reel."""
     if not os.path.isfile(video_path):
         raise FileNotFoundError(f"Video not found: {video_path}")
 
@@ -318,18 +318,19 @@ def post_video_to_buffer(video_path, caption, api_key, channel_ids, due_at=None,
         post_input = {
             "text": caption,
             "channelId": channel_id,
-            "schedulingType": "automatic",
-            "mode": "customScheduled" if due_at else "addToQueue",
+            "schedulingType": "notification" if notification else "automatic",
+            "mode": "addToQueue" if notification else ("customScheduled" if due_at else "addToQueue"),
             "assets": [{"video": {"id": asset_id, "metadata": {"thumbnailOffset": 1000}}}],
         }
-        if due_at:
+        if due_at and not notification:
             post_input["dueAt"] = due_at
         if metadata:
             post_input["metadata"] = metadata
 
         result = query_graphql(api_key, mutation, {"input": post_input}).get("createPost", {})
         if (
-            not result.get("post")
+            not notification
+            and not result.get("post")
             and "instagram" in service
             and "personal profile" in result.get("message", "").lower()
         ):
@@ -346,8 +347,12 @@ def post_video_to_buffer(video_path, caption, api_key, channel_ids, due_at=None,
                 )
         if result.get("post"):
             post_id = result["post"]["id"]
-            label = "Instagram Reel/reminder" if "instagram" in service else "TikTok video"
-            print(f"✅ Scheduled {label} for {channel.get('displayName') or channel.get('name') or channel_id} (Post ID: {post_id})")
+            if notification:
+                label = "Instagram Reel reminder" if "instagram" in service else "TikTok video reminder"
+                print(f"✅ Created Buffer {label} for {channel.get('displayName') or channel.get('name') or channel_id} (Post ID: {post_id})")
+            else:
+                label = "Instagram Reel/reminder" if "instagram" in service else "TikTok video"
+                print(f"✅ Scheduled {label} for {channel.get('displayName') or channel.get('name') or channel_id} (Post ID: {post_id})")
             successes.append(channel_id)
         else:
             message = result.get("message", "Unknown Buffer post error")
@@ -355,14 +360,14 @@ def post_video_to_buffer(video_path, caption, api_key, channel_ids, due_at=None,
             failures.append((channel_id, message))
 
     if not successes:
-        raise RuntimeError(f"No TikTok or Instagram video posts were scheduled. Failures: {failures}")
+        raise RuntimeError(f"No TikTok or Instagram posts were created. Failures: {failures}")
     if failures:
         raise RuntimeError(f"Some Buffer channels failed: {failures}")
     return successes
 
-def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=None, services=None):
+def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=None, services=None, notification=False):
     """
-    Creates a scheduled Reminder post in Buffer for each channel with the 7 slides.
+    Creates a Buffer post for each channel with the 7 carousel slides.
     """
     caption = sanitize_caption(caption, max_hashtags=5)
     org_data = query_graphql(api_key, "query { account { organizations { id } } }")
@@ -437,8 +442,8 @@ def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=
             "input": {
                 "text": caption,
                 "channelId": ch_id,
-                "schedulingType": "automatic",
-                "mode": "customScheduled" if due_at else "addToQueue",
+                "schedulingType": "notification" if notification else "automatic",
+                "mode": "addToQueue" if notification else ("customScheduled" if due_at else "addToQueue"),
                 "assets": assets,
             }
         }
@@ -446,19 +451,20 @@ def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=
             variables["input"]["metadata"] = {
                 "instagram": {"type": "post", "shouldShareToFeed": True}
             }
-        if due_at:
+        if due_at and not notification:
             variables["input"]["dueAt"] = due_at
         try:
             res = query_graphql(api_key, mutation, variables)
             create_res = res.get("createPost", {})
             if "post" in create_res:
                 pid = create_res["post"]["id"]
-                print(f"   ✅ Scheduled Reminder for channel {ch_id} (Post ID: {pid})")
+                label = "notification reminder" if notification else "post"
+                print(f"   ✅ Created Buffer {label} for channel {ch_id} (Post ID: {pid})")
                 successes += 1
             else:
                 msg = create_res.get("message", "Unknown error")
                 print(f"   ⚠️ Buffer error for channel {ch_id}: {msg}")
-                if "personal profile" in msg.lower() or "notification scheduling" in msg.lower():
+                if not notification and ("personal profile" in msg.lower() or "notification scheduling" in msg.lower()):
                     retry_input = dict(variables["input"])
                     retry_input["schedulingType"] = "notification"
                     retry_input["mode"] = "addToQueue"
@@ -472,7 +478,7 @@ def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=
                         retry_message = retry_res.get("message", "Unknown error")
                         print(f"   ⚠️ Buffer notification retry failed for channel {ch_id}: {retry_message}")
                         failures.append((ch_id, retry_message))
-                elif "future" in msg.lower():
+                elif not notification and "future" in msg.lower():
                     retry_input = dict(variables["input"])
                     retry_input["mode"] = "addToQueue"
                     retry_input.pop("dueAt", None)
