@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-07",
+  "movieID": "american-fiction",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "3",
+      "date": "October 27, 2023",
+      "username": "AK",
+      "numLikes": "1996",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/3/4/0/4/6/9/8/shard/avtr-0-80-0-80-crop.jpg?v=3c738c6299",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>hollywood runs on book reports</p>\n",
+      "link": "https://letterboxd.com/akayacquaro/film/american-fiction/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "10",
+      "date": "November 22, 2023",
+      "username": "Scott Tobias",
+      "numLikes": "1138",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/twitter/4/3/4/3/8/shard/http___a0.twimg.com_profile_images_337969777_audition.jpg-0-80-0-80-crop.jpg?v=994610f02a",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>Ragged mix of satire and family drama— with a touch of romance— that doesn’t coalesce, despite the fine performances and obvious intelligence and wit in the writing. I found myself itching to get back to the literary/cultural satire whenever we were anywhere else.</p>\n",
+      "link": "https://letterboxd.com/scotttobias/film/american-fiction/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "3",
+      "date": "February 7, 2024",
+      "username": "vitor",
+      "numLikes": "3217",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/5/2/9/5/9/3/8/shard/avtr-0-80-0-80-crop.jpg?v=dbcb56fc01",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>gay sterling k. brown is more monumental than the moon landing</p>\n",
+      "link": "https://letterboxd.com/robertspearing/film/american-fiction/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "2",
+      "date": "February 6, 2024",
+      "username": "oliviathebi",
+      "numLikes": "2730",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/8/8/6/8/9/4/shard/avtr-0-80-0-80-crop.jpg?v=50a30586a1",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>I can't believe a movie that made fun of the pretentiousness and subjectivity of massive awards for art (and the insincerity and white guilt of its voters) got a fucking best picture nomination</p>\n",
+      "link": "https://letterboxd.com/oliviathebi/film/american-fiction/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "2",
+      "date": "December 11, 2023",
+      "username": "zoë rose bryant",
+      "numLikes": "2552",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/5/0/1/5/4/7/shard/avtr-0-80-0-80-crop.jpg?v=605547c342",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>jeffrey wright deserves the world (but i’ll settle for an oscar nomination)</p>\n",
+      "link": "https://letterboxd.com/zoerosebryant/film/american-fiction/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B07hq2vT2",
+    "prime-video": "https://link.amazon/A0czv5JTv"
+  }
+}
