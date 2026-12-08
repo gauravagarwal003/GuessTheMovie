@@ -137,6 +137,7 @@ class ZernioUploaderTests(unittest.TestCase):
         self.assertTrue(all(item["type"] == "image" for item in kwargs["media_items"]))
         self.assertNotIn("#Letterboxd", kwargs["content"])
         self.assertNotIn("guessthemovie.me", kwargs["content"])
+        self.assertIn("Movie #321", kwargs["content"])
         self.assertLessEqual(len(kwargs["content"]), 90)
         self.assertEqual(kwargs["tiktok_settings"]["media_type"], "photo")
         self.assertEqual(kwargs["tiktok_settings"]["description"], caption)
@@ -262,6 +263,39 @@ class ZernioUploaderTests(unittest.TestCase):
                 }
             ],
         )
+
+    def test_post_to_instagram_dry_run_skips_create_post(self):
+        client = self.make_client(
+            accounts=[
+                SimpleNamespace(
+                    field_id="ig-acc-1",
+                    platform=SimpleNamespace(value="instagram"),
+                    username="guessthemovie.me",
+                    display_name="Guess the Movie",
+                    is_active=True,
+                )
+            ],
+            presign_factory=lambda filename, content_type, size=None: {
+                "uploadUrl": "https://r2.example/reel",
+                "publicUrl": f"https://media.zernio.com/{filename}",
+            },
+        )
+
+        with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
+            video.write(b"mp4-bytes")
+            video.flush()
+            with patch.object(
+                upload_to_zernio.requests, "put", return_value=Mock(status_code=200)
+            ):
+                preview = upload_to_zernio.post_to_instagram(
+                    "Reel caption",
+                    video_path=video.name,
+                    dry_run=True,
+                    client=client,
+                )
+
+        self.assertTrue(preview["canPublish"])
+        client.posts.create_post.assert_not_called()
 
     def test_daily_pipeline_routes_tiktok_to_zernio(self):
         scripts_dir = os.path.abspath(

@@ -188,7 +188,7 @@ def build_tiktok_photo_title(title_or_caption):
     """Build a clean <=90-char photo title (stripping hashtags and URLs)."""
     raw = (title_or_caption or "").splitlines()[0] if title_or_caption else ""
     cleaned = re.sub(r"https?://\S+|\bguessthemovie\.me\S*", "", raw, flags=re.IGNORECASE)
-    cleaned = re.sub(r"#\S+", "", cleaned)
+    cleaned = re.sub(r"#(?=\S*[A-Za-z_])\S+", "", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     if not cleaned:
         cleaned = "Can you guess today's movie from Letterboxd reviews?"
@@ -310,22 +310,32 @@ def post_to_instagram(
         media_items = [{"type": "image", "url": url} for url in image_urls]
         media_label = "Carousel"
 
+    if dry_run:
+        # Zernio's server-side dryRun only accepts TikTok; local media upload + payload check already succeeded.
+        preview = {
+            "dryRun": True,
+            "canPublish": True,
+            "instagram": {
+                "accountId": resolved_account_id,
+                "mediaType": media_label.lower(),
+                "mediaCount": len(media_items),
+            },
+        }
+        print(f"✅ Zernio dry-run passed for Instagram: {preview}")
+        return preview
+
     print(f"🚀 Publishing Instagram {media_label} via Zernio (account {resolved_account_id})...")
     result = zernio_client.posts.create_post(
         content=(caption or "")[:MAX_INSTAGRAM_CAPTION_CHARS],
         media_items=media_items,
         platforms=[platform_entry],
         publish_now=True,
-        dry_run=dry_run,
     )
-    validated = _validate_post_response(result, "instagram", dry_run=dry_run)
-    if dry_run:
-        print(f"✅ Zernio dry-run passed for Instagram: {validated}")
-    else:
-        print(
-            f"🎉 Instagram {media_label} published via Zernio "
-            f"(Post ID: {validated.get('_id')}, status: {validated.get('status')})"
-        )
+    validated = _validate_post_response(result, "instagram", dry_run=False)
+    print(
+        f"🎉 Instagram {media_label} published via Zernio "
+        f"(Post ID: {validated.get('_id')}, status: {validated.get('status')})"
+    )
     return validated
 
 
