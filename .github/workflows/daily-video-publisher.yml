@@ -92,7 +92,7 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install numpy pillow requests boto3 google-api-python-client google-auth-oauthlib google-auth-httplib2
+          pip install numpy pillow requests boto3 zernio-sdk google-api-python-client google-auth-oauthlib google-auth-httplib2
 
       - name: Restore YouTube Token from Secret
         if: env.YOUTUBE_TOKEN_JSON != ''
@@ -110,6 +110,10 @@ jobs:
           PLATFORM: ${{ github.event.inputs.platform }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           BUFFER_CHANNEL_IDS: ${{ secrets.BUFFER_CHANNEL_IDS }}
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+          ZERNIO_TIKTOK_ACCOUNT_ID: ${{ vars.ZERNIO_TIKTOK_ACCOUNT_ID }}
+          ZERNIO_INSTAGRAM_ACCOUNT_ID: ${{ vars.ZERNIO_INSTAGRAM_ACCOUNT_ID }}
+          ZERNIO_TIKTOK_DRAFT: ${{ vars.ZERNIO_TIKTOK_DRAFT || 'false' }}
           TIKTOK_PUBLISH_MODE: ${{ vars.TIKTOK_PUBLISH_MODE || 'disabled' }}
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}

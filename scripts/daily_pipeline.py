@@ -38,9 +38,9 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
                  upload_youtube=False, upload_tiktok=False, upload_instagram=False):
     tiktok_mode = os.environ.get("TIKTOK_PUBLISH_MODE", "disabled").strip().lower()
     instagram_mode = os.environ.get("INSTAGRAM_PUBLISH_MODE", "disabled").strip().lower()
-    if upload_tiktok and tiktok_mode not in {"disabled", "buffer", "inbox_upload"}:
+    if upload_tiktok and tiktok_mode not in {"disabled", "buffer", "inbox_upload", "zernio"}:
         raise ValueError(f"Unsupported TIKTOK_PUBLISH_MODE: {tiktok_mode}")
-    if upload_instagram and instagram_mode not in {"disabled", "buffer", "meta_audio"}:
+    if upload_instagram and instagram_mode not in {"disabled", "buffer", "meta_audio", "zernio"}:
         raise ValueError(f"Unsupported INSTAGRAM_PUBLISH_MODE: {instagram_mode}")
 
     # 1. Resolve target date
@@ -184,6 +184,22 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
                         token_data["access_token"],
                     )
                     print(f"   TikTok upload ID: {publish_id}")
+                elif tiktok_mode == "zernio":
+                    if __package__:
+                        from . import upload_to_zernio
+                    else:
+                        import upload_to_zernio
+
+                    tiktok_draft = os.environ.get("ZERNIO_TIKTOK_DRAFT", "").strip().lower() == "true"
+                    tiktok_title = f"Can you guess {movie_num} from Letterboxd reviews?"
+                    upload_to_zernio.post_carousel_to_tiktok(
+                        carousel_dir,
+                        social_caption,
+                        title=tiktok_title,
+                        account_id=os.environ.get("ZERNIO_TIKTOK_ACCOUNT_ID"),
+                        auto_add_music=not tiktok_draft,
+                        draft=tiktok_draft,
+                    )
                 elif tiktok_mode == "buffer":
                     if buffer_api_key and buffer_channels:
                         import upload_to_buffer
@@ -214,7 +230,7 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
         else:
             print(f"\n▶️ Step 5: Publishing Instagram Reel ({instagram_mode})...")
             try:
-                if not video_path:
+                if not video_path and instagram_mode != "zernio":
                     raise RuntimeError("Instagram Reels require the generated video.")
 
                 if instagram_mode == "meta_audio":
@@ -275,6 +291,18 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
                     print(
                         f"   Instagram Reel ID: {reel_id} "
                         f"(audio: {audio.get('title', audio['audio_id'])})"
+                    )
+                elif instagram_mode == "zernio":
+                    if __package__:
+                        from . import upload_to_zernio
+                    else:
+                        import upload_to_zernio
+
+                    upload_to_zernio.post_to_instagram(
+                        social_caption,
+                        video_path=video_path,
+                        carousel_dir=carousel_dir,
+                        account_id=os.environ.get("ZERNIO_INSTAGRAM_ACCOUNT_ID"),
                     )
                 elif instagram_mode == "buffer":
                     if buffer_api_key and buffer_channels:

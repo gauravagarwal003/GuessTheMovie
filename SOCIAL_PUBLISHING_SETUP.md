@@ -1,8 +1,37 @@
 # Social publishing setup
 
-The social integrations are deliberately disabled until their credentials and media hosting are configured. YouTube publishing is unaffected.
+YouTube publishing runs via `YOUTUBE_TOKEN_JSON`. TikTok and Instagram publishing are controlled by the `TIKTOK_PUBLISH_MODE` and `INSTAGRAM_PUBLISH_MODE` repository variables (defaulting to `disabled` until configured).
 
-## What the integrations do
+## Option A: Zernio (recommended for TikTok carousels & Instagram)
+
+Zernio (`zernio.com`) handles TikTok OAuth, pre-audited Direct Post (`PUBLIC_TO_EVERYONE` + `auto_add_music`), Creator Inbox drafts, and presigned media uploads without needing a custom TikTok/Meta Developer App or Cloudflare R2 bucket. Its free tier supports up to 2 connected social accounts with unlimited posts.
+
+### 1. Connect your account(s) on Zernio
+
+1. Connect your TikTok account (and optionally Instagram) in the Zernio dashboard.
+2. Create an API key in Zernio Settings.
+3. Verify connected account IDs locally:
+
+   ```sh
+   ZERNIO_API_KEY=sk_... .venv/bin/python scripts/upload_to_zernio.py --list-accounts
+   ```
+
+### 2. GitHub Actions configuration for Zernio
+
+* **Secret** (**Settings → Secrets and variables → Actions → Secrets**):
+  * `ZERNIO_API_KEY`: Your Zernio API key
+* **Variables** (**Settings → Secrets and variables → Actions → Variables**):
+  * `TIKTOK_PUBLISH_MODE`: `zernio`
+  * `INSTAGRAM_PUBLISH_MODE`: `zernio` *(optional, once Instagram is connected in Zernio)* or `buffer` / `disabled`
+  * `ZERNIO_TIKTOK_DRAFT`: `false` *(set to `true` to deliver to TikTok Inbox instead of auto-posting with `auto_add_music`)*
+  * `ZERNIO_TIKTOK_ACCOUNT_ID`: *(optional; only needed if more than one active TikTok account is connected in Zernio)*
+  * `ZERNIO_INSTAGRAM_ACCOUNT_ID`: *(optional; only needed if more than one active Instagram account is connected in Zernio)*
+
+---
+
+## Option B: Direct APIs via Cloudflare R2 (`inbox_upload` / `meta_audio`)
+
+## What the direct R2 integrations do
 
 - **TikTok:** uploads the carousel to TikTok's inbox through `MEDIA_UPLOAD`. TikTok sends an inbox notification; open it in TikTok, add the sound you want, and publish. The images are hosted temporarily on R2, not saved to your phone's camera roll.
 - **Instagram:** publishes the generated video as a Reel immediately, attaching the first track returned by Instagram's trending-music API. Meta does not support previewing a Reel with attached audio through this API, and its licensed audio selection can differ from Instagram's native app.
