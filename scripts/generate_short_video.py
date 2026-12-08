@@ -27,6 +27,7 @@ from PIL import Image, ImageDraw, ImageFont
 # Canvas dimensions (9:16)
 WIDTH = 1080
 HEIGHT = 1920
+STATUS_BAR_TOP = 240
 
 # Exact CSS Colors from styles.css
 COLOR_BODY_BG = (60, 60, 75)          # var(--currentBackground): rgb(60, 60, 75)
@@ -48,8 +49,10 @@ COUNTDOWN_COLORS = {
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 FONT_PATH = os.path.join(BASE_DIR, "scripts", "fonts", "FamiljenGrotesk-Bold.ttf")
-EMOJI_FONT_PATH = "/System/Library/Fonts/Apple Color Emoji.ttc"
-SUPPORTED_EMOJI_SIZES = [20, 32, 40, 48, 64, 96, 160]
+EMOJI_FONT_PATHS = (
+    ("/System/Library/Fonts/Apple Color Emoji.ttc", [20, 32, 40, 48, 64, 96, 160]),
+    ("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", [109]),
+)
 
 EMOJI_PATTERN = re.compile(
     r'(?:'
@@ -97,34 +100,47 @@ def get_font(size):
     return cascade[0]
 
 def get_emoji_img(emoji_str, target_size):
-    if not os.path.exists(EMOJI_FONT_PATH):
-        return None
     cache_key = ("emoji_img", emoji_str, target_size)
     if cache_key in _font_cache:
         return _font_cache[cache_key]
 
-    try:
-        nearest_size = min(SUPPORTED_EMOJI_SIZES, key=lambda x: abs(x - target_size))
-        f = ImageFont.truetype(EMOJI_FONT_PATH, nearest_size)
-        bbox = f.getbbox(emoji_str)
-        if not bbox or (bbox[2] - bbox[0] == 0) or (bbox[3] - bbox[1] == 0):
-            _font_cache[cache_key] = None
-            return None
-        w = bbox[2] - bbox[0]
-        h = bbox[3] - bbox[1]
-        pad = 2
-        surf = Image.new('RGBA', (w + pad * 2, h + pad * 2), (0, 0, 0, 0))
-        d = ImageDraw.Draw(surf)
-        d.text((pad - bbox[0], pad - bbox[1]), emoji_str, font=f, embedded_color=True)
-        scale = target_size / max(surf.width, surf.height)
-        new_w = max(1, int(surf.width * scale))
-        new_h = max(1, int(surf.height * scale))
-        res = surf.resize((new_w, new_h), Image.Resampling.LANCZOS)
-        _font_cache[cache_key] = res
-        return res
-    except Exception:
-        _font_cache[cache_key] = None
-        return None
+    for path, supported_sizes in EMOJI_FONT_PATHS:
+        if not os.path.exists(path):
+            continue
+        font_size = min(supported_sizes, key=lambda size: abs(size - target_size))
+        try:
+            font = ImageFont.truetype(path, font_size)
+            bbox = font.getbbox(emoji_str)
+            if not bbox or bbox[2] == bbox[0] or bbox[3] == bbox[1]:
+                continue
+            width = bbox[2] - bbox[0]
+            height = bbox[3] - bbox[1]
+            padding = 2
+            surface = Image.new(
+                "RGBA",
+                (width + padding * 2, height + padding * 2),
+                (0, 0, 0, 0),
+            )
+            draw = ImageDraw.Draw(surface)
+            draw.text(
+                (padding - bbox[0], padding - bbox[1]),
+                emoji_str,
+                font=font,
+                embedded_color=True,
+            )
+            scale = target_size / max(surface.width, surface.height)
+            size = (
+                max(1, int(surface.width * scale)),
+                max(1, int(surface.height * scale)),
+            )
+            result = surface.resize(size, Image.Resampling.LANCZOS)
+            _font_cache[cache_key] = result
+            return result
+        except (OSError, ValueError):
+            continue
+
+    _font_cache[cache_key] = None
+    return None
 
 def find_font_for_char(ch, cascade, notdefs):
     for f, nd in zip(cascade, notdefs):
@@ -183,9 +199,7 @@ def draw_rich_text(img, draw, x, y, text, font_size, color=COLOR_BONEWHITE):
                 img.paste(e_img, (int(curr_x), emoji_y), mask=e_img)
                 curr_x += e_img.width + 8
             else:
-                f, resolved_ch = find_font_for_char(emoji_str[0], cascade, notdefs)
-                draw.text((curr_x, y), emoji_str, font=f, fill=color)
-                curr_x += f.getlength(emoji_str)
+                curr_x += int(font_size * 1.1)
     return curr_x
 
 def clean_text(html_content):
@@ -298,18 +312,18 @@ def draw_film_icon(draw, cx, cy, size, fill):
 # --- Site Header & Status Bar ---
 
 def draw_site_header(img, draw):
-    header_h = 160
+    header_h = 240
     draw.rectangle([(0, 0), (WIDTH, header_h)], fill=COLOR_HEADER_BG)
 
     logo_path = os.path.join(BASE_DIR, "public", "images", "logo_and_text.png")
     if os.path.exists(logo_path):
         logo_img = Image.open(logo_path).convert("RGBA")
-        target_h = 95
+        target_h = 80
         aspect = logo_img.width / logo_img.height
         target_w = int(target_h * aspect)
         logo_resized = logo_img.resize((target_w, target_h), Image.Resampling.LANCZOS)
         logo_x = (WIDTH - target_w) // 2
-        logo_y = 32
+        logo_y = 145
         img.paste(logo_resized, (logo_x, logo_y), mask=logo_resized)
     else:
         font_logo = get_font(48)
@@ -364,7 +378,7 @@ def create_intro_frame(date_str, movie_num_str, countdown_val):
     img = Image.new("RGB", (WIDTH, HEIGHT), color=COLOR_BODY_BG)
     draw = ImageDraw.Draw(img)
     draw_site_header(img, draw)
-    draw_status_bar(draw, 190, date_str, "5 Reviews", movie_num_str)
+    draw_status_bar(draw, STATUS_BAR_TOP, date_str, "5 Reviews", movie_num_str)
 
     font_sub = get_font(42)
     font_huge = get_font(74)
@@ -405,12 +419,12 @@ def create_review_slide(date_str, movie_num_str, review_index, review_data, tota
     draw_site_header(img, draw)
 
     pill_text = f"Review {review_index} of {total_reviews}"
-    draw_status_bar(draw, 190, date_str, pill_text, movie_num_str)
+    draw_status_bar(draw, STATUS_BAR_TOP, date_str, pill_text, movie_num_str)
 
     card_w = 940
-    card_h = 1110 if show_intro else 1380
+    card_h = 1110 if show_intro else 1340
     card_x = (WIDTH - card_w) // 2
-    card_y = 500 if show_intro else 280
+    card_y = 500 if show_intro else 320
 
     if show_intro:
         intro_font = get_font(76)
@@ -427,7 +441,7 @@ def create_review_slide(date_str, movie_num_str, review_index, review_data, tota
             formatted_date = date_str
         font_status = get_font(32)
         bbox_date = draw.textbbox((0, 0), formatted_date, font=font_status)
-        date_bottom = 215 + (bbox_date[3] - bbox_date[1]) / 2
+        date_bottom = STATUS_BAR_TOP + 25 + (bbox_date[3] - bbox_date[1]) / 2
 
         text_ink_h = (line_gap + bbox2[3]) - bbox1[1]
         space_center = (date_bottom + card_y) / 2
@@ -571,7 +585,7 @@ def create_countdown_frame(date_str, movie_num_str, countdown_val):
     img = Image.new("RGB", (WIDTH, HEIGHT), color=COLOR_BODY_BG)
     draw = ImageDraw.Draw(img)
     draw_site_header(img, draw)
-    draw_status_bar(draw, 190, date_str, "Guess Now", movie_num_str)
+    draw_status_bar(draw, STATUS_BAR_TOP, date_str, "Guess Now", movie_num_str)
 
     font_title = get_font(52)
     font_desc = get_font(42)
@@ -597,11 +611,11 @@ def create_reveal_slide(title, year, poster_url, date_str, movie_num_str):
     img = Image.new("RGB", (WIDTH, HEIGHT), color=COLOR_BODY_BG)
     draw = ImageDraw.Draw(img)
     draw_site_header(img, draw)
-    draw_status_bar(draw, 190, date_str, "Movie Revealed", movie_num_str)
+    draw_status_bar(draw, STATUS_BAR_TOP, date_str, "Movie Revealed", movie_num_str)
 
-    poster_w, poster_h = 640, 960
+    poster_w, poster_h = 640, 920
     poster_x = (WIDTH - poster_w) // 2
-    poster_y = 260
+    poster_y = 300
 
     poster_img = download_image(poster_url, target_size=(poster_w, poster_h))
     if poster_img:

@@ -25,6 +25,7 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 from generate_short_video import (
     WIDTH, HEIGHT,
+    STATUS_BAR_TOP,
     COLOR_BODY_BG, COLOR_CARD_BG, COLOR_BONEWHITE, COLOR_ORANGE, COLOR_GREEN, COLOR_BLUE, COLOR_MUTED,
     get_font, draw_site_header, draw_status_bar, draw_rich_text, get_rich_text_width,
     create_review_slide, create_reveal_slide,
@@ -37,7 +38,7 @@ def create_cliffhanger_slide(date_str, movie_num_str):
     img = Image.new("RGB", (WIDTH, HEIGHT), color=COLOR_BODY_BG)
     draw = ImageDraw.Draw(img)
     draw_site_header(img, draw)
-    draw_status_bar(draw, 190, date_str, "Final Guess", movie_num_str)
+    draw_status_bar(draw, STATUS_BAR_TOP, date_str, "Final Guess", movie_num_str)
 
     font_sub = get_font(42)
     font_huge = get_font(72)

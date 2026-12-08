@@ -319,10 +319,10 @@ def post_video_to_buffer(video_path, caption, api_key, channel_ids, due_at=None,
             "text": caption,
             "channelId": channel_id,
             "schedulingType": "notification" if notification else "automatic",
-            "mode": "addToQueue" if notification else ("customScheduled" if due_at else "addToQueue"),
+            "mode": "customScheduled" if due_at else "addToQueue",
             "assets": [{"video": {"id": asset_id, "metadata": {"thumbnailOffset": 1000}}}],
         }
-        if due_at and not notification:
+        if due_at:
             post_input["dueAt"] = due_at
         if metadata:
             post_input["metadata"] = metadata
@@ -443,7 +443,7 @@ def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=
                 "text": caption,
                 "channelId": ch_id,
                 "schedulingType": "notification" if notification else "automatic",
-                "mode": "addToQueue" if notification else ("customScheduled" if due_at else "addToQueue"),
+                "mode": "customScheduled" if due_at else "addToQueue",
                 "assets": assets,
             }
         }
@@ -451,7 +451,7 @@ def post_carousel_to_buffer(carousel_dir, caption, api_key, channel_ids, due_at=
             variables["input"]["metadata"] = {
                 "instagram": {"type": "post", "shouldShareToFeed": True}
             }
-        if due_at and not notification:
+        if due_at:
             variables["input"]["dueAt"] = due_at
         try:
             res = query_graphql(api_key, mutation, variables)

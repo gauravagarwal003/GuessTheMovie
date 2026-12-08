@@ -16,6 +16,7 @@ import sys
 import json
 import argparse
 import subprocess
+from datetime import datetime, timedelta, timezone
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 from generate_short_video import (
@@ -93,6 +94,9 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
     # Buffer reminders let the creator select licensed/trending audio in each app.
     buffer_api_key = os.environ.get("BUFFER_API_KEY") or os.environ.get("BUFFER_ACCESS_TOKEN")
     buffer_channels = [p.strip() for p in os.environ.get("BUFFER_CHANNEL_IDS", "").split(",") if p.strip()]
+    buffer_reminder_due_at = (
+        datetime.now(timezone.utc) + timedelta(minutes=5)
+    ).isoformat(timespec="seconds").replace("+00:00", "Z")
     social_dispatch_errors = []
 
     # 5. Send the photo carousel to TikTok as a reminder, not a silent auto-publish.
@@ -110,6 +114,7 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
                     social_caption,
                     buffer_api_key,
                     buffer_channels,
+                    due_at=buffer_reminder_due_at,
                     services=["tiktok"],
                     notification=True,
                 )
@@ -145,6 +150,7 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
                     social_caption,
                     buffer_api_key,
                     buffer_channels,
+                    due_at=buffer_reminder_due_at,
                     services=["instagram"],
                     notification=True,
                 )

@@ -52,8 +52,8 @@ class BufferReminderTests(unittest.TestCase):
         self.assertEqual(len(captured_inputs), 1)
         self.assertEqual(captured_inputs[0]["channelId"], "tiktok-1")
         self.assertEqual(captured_inputs[0]["schedulingType"], "notification")
-        self.assertEqual(captured_inputs[0]["mode"], "addToQueue")
-        self.assertNotIn("dueAt", captured_inputs[0])
+        self.assertEqual(captured_inputs[0]["mode"], "customScheduled")
+        self.assertEqual(captured_inputs[0]["dueAt"], "2026-12-06T20:00:00Z")
 
     def test_instagram_video_is_created_as_reel_notification_reminder(self):
         captured_inputs = []
@@ -82,9 +82,9 @@ class BufferReminderTests(unittest.TestCase):
         self.assertEqual(len(captured_inputs), 1)
         self.assertEqual(captured_inputs[0]["channelId"], "instagram-1")
         self.assertEqual(captured_inputs[0]["schedulingType"], "notification")
-        self.assertEqual(captured_inputs[0]["mode"], "addToQueue")
+        self.assertEqual(captured_inputs[0]["mode"], "customScheduled")
+        self.assertEqual(captured_inputs[0]["dueAt"], "2026-12-06T20:00:00Z")
         self.assertEqual(captured_inputs[0]["metadata"]["instagram"]["type"], "reel")
-        self.assertNotIn("dueAt", captured_inputs[0])
 
 
 if __name__ == "__main__":
