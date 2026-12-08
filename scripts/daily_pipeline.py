@@ -191,13 +191,15 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
                         import upload_to_zernio
 
                     tiktok_draft = os.environ.get("ZERNIO_TIKTOK_DRAFT", "").strip().lower() == "true"
+                    tiktok_music_id = os.environ.get("ZERNIO_TIKTOK_MUSIC_ID", "").strip() or None
                     tiktok_title = f"Can you guess {movie_num} from Letterboxd reviews?"
                     upload_to_zernio.post_carousel_to_tiktok(
                         carousel_dir,
                         social_caption,
                         title=tiktok_title,
                         account_id=os.environ.get("ZERNIO_TIKTOK_ACCOUNT_ID"),
-                        auto_add_music=not tiktok_draft,
+                        auto_add_music=not tiktok_draft and not tiktok_music_id,
+                        music_id=tiktok_music_id,
                         draft=tiktok_draft,
                     )
                 elif tiktok_mode == "buffer":

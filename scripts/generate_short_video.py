@@ -29,6 +29,13 @@ WIDTH = 1080
 HEIGHT = 1920
 STATUS_BAR_TOP = 240
 
+# TikTok Photo Mode crops ~215px top & bottom on 9:16 mobile Clear Display; keep carousel UI inside this safe band.
+CAROUSEL_HEADER_H = 330
+CAROUSEL_LOGO_Y = 242
+CAROUSEL_LOGO_H = 68
+CAROUSEL_STATUS_BAR_TOP = 350
+CAROUSEL_SAFE_BOTTOM = 1660
+
 # Exact CSS Colors from styles.css
 COLOR_BODY_BG = (60, 60, 75)          # var(--currentBackground): rgb(60, 60, 75)
 COLOR_CARD_BG = (20, 20, 25)          # var(--LBackground): rgb(20, 20, 25)
@@ -311,26 +318,23 @@ def draw_film_icon(draw, cx, cy, size, fill):
 
 # --- Site Header & Status Bar ---
 
-def draw_site_header(img, draw):
-    header_h = 240
+def draw_site_header(img, draw, header_h=240, logo_y=145, target_h=80):
     draw.rectangle([(0, 0), (WIDTH, header_h)], fill=COLOR_HEADER_BG)
 
     logo_path = os.path.join(BASE_DIR, "public", "images", "logo_and_text.png")
     if os.path.exists(logo_path):
         logo_img = Image.open(logo_path).convert("RGBA")
-        target_h = 80
         aspect = logo_img.width / logo_img.height
         target_w = int(target_h * aspect)
         logo_resized = logo_img.resize((target_w, target_h), Image.Resampling.LANCZOS)
         logo_x = (WIDTH - target_w) // 2
-        logo_y = 145
         img.paste(logo_resized, (logo_x, logo_y), mask=logo_resized)
     else:
         font_logo = get_font(48)
         text = "GUESS THE MOVIE"
         bbox = draw.textbbox((0, 0), text, font=font_logo)
         w = bbox[2] - bbox[0]
-        draw.text(((WIDTH - w) // 2, 45), text, font=font_logo, fill=COLOR_BONEWHITE)
+        draw.text(((WIDTH - w) // 2, logo_y), text, font=font_logo, fill=COLOR_BONEWHITE)
 
 def draw_status_bar(draw, y_top, date_str, right_pill_text, movie_num_str):
     status_w = 940
@@ -413,26 +417,37 @@ def create_intro_frame(date_str, movie_num_str, countdown_val):
 
     return img
 
-def create_review_slide(date_str, movie_num_str, review_index, review_data, total_reviews=5, show_intro=False, swipe_cta=None):
+def create_review_slide(date_str, movie_num_str, review_index, review_data, total_reviews=5, show_intro=False, swipe_cta=None, safe_bounds=False):
     img = Image.new("RGB", (WIDTH, HEIGHT), color=COLOR_BODY_BG)
     draw = ImageDraw.Draw(img)
-    draw_site_header(img, draw)
+    header_h = CAROUSEL_HEADER_H if safe_bounds else 240
+    logo_y = CAROUSEL_LOGO_Y if safe_bounds else 145
+    logo_h = CAROUSEL_LOGO_H if safe_bounds else 80
+    status_top = CAROUSEL_STATUS_BAR_TOP if safe_bounds else STATUS_BAR_TOP
+    bottom_limit = CAROUSEL_SAFE_BOTTOM if safe_bounds else HEIGHT
+
+    draw_site_header(img, draw, header_h=header_h, logo_y=logo_y, target_h=logo_h)
 
     pill_text = f"Review {review_index} of {total_reviews}"
-    draw_status_bar(draw, STATUS_BAR_TOP, date_str, pill_text, movie_num_str)
+    draw_status_bar(draw, status_top, date_str, pill_text, movie_num_str)
 
     card_w = 940
-    card_h = 1110 if show_intro else 1340
+    if safe_bounds:
+        card_h = 945 if show_intro else 1190
+        card_y = 585 if show_intro else 430
+    else:
+        card_h = 1110 if show_intro else 1340
+        card_y = 500 if show_intro else 320
     card_x = (WIDTH - card_w) // 2
-    card_y = 500 if show_intro else 320
 
     if show_intro:
-        intro_font = get_font(76)
+        intro_font_size = 66 if safe_bounds else 76
+        intro_font = get_font(intro_font_size)
         line1 = "Can you guess the"
         line2 = "movie from its reviews?"
         bbox1 = draw.textbbox((0, 0), line1, font=intro_font)
         bbox2 = draw.textbbox((0, 0), line2, font=intro_font)
-        line_gap = int(76 * 1.15)
+        line_gap = int(intro_font_size * 1.15)
 
         try:
             dt = datetime.strptime(date_str, "%Y-%m-%d")
@@ -441,7 +456,7 @@ def create_review_slide(date_str, movie_num_str, review_index, review_data, tota
             formatted_date = date_str
         font_status = get_font(32)
         bbox_date = draw.textbbox((0, 0), formatted_date, font=font_status)
-        date_bottom = STATUS_BAR_TOP + 25 + (bbox_date[3] - bbox_date[1]) / 2
+        date_bottom = status_top + 25 + (bbox_date[3] - bbox_date[1]) / 2
 
         text_ink_h = (line_gap + bbox2[3]) - bbox1[1]
         space_center = (date_bottom + card_y) / 2
@@ -570,9 +585,9 @@ def create_review_slide(date_str, movie_num_str, review_index, review_data, tota
         swipe_cta = "Swipe for more clues 👉"
 
     if swipe_cta:
-        swipe_font_size = 60
+        swipe_font_size = 56 if safe_bounds else 60
         w_sw = get_rich_text_width(swipe_cta, swipe_font_size)
-        bottom_space_center = (card_y + card_h + HEIGHT) // 2
+        bottom_space_center = (card_y + card_h + bottom_limit) // 2
         f_swipe = get_font(swipe_font_size)
         bbox_sw_m = f_swipe.getbbox("M")
         sw_text_center = (bbox_sw_m[1] + bbox_sw_m[3]) / 2
@@ -607,15 +622,26 @@ def create_countdown_frame(date_str, movie_num_str, countdown_val):
 
     return img
 
-def create_reveal_slide(title, year, poster_url, date_str, movie_num_str):
+def create_reveal_slide(title, year, poster_url, date_str, movie_num_str, safe_bounds=False):
     img = Image.new("RGB", (WIDTH, HEIGHT), color=COLOR_BODY_BG)
     draw = ImageDraw.Draw(img)
-    draw_site_header(img, draw)
-    draw_status_bar(draw, STATUS_BAR_TOP, date_str, "Movie Revealed", movie_num_str)
+    header_h = CAROUSEL_HEADER_H if safe_bounds else 240
+    logo_y = CAROUSEL_LOGO_Y if safe_bounds else 145
+    logo_h = CAROUSEL_LOGO_H if safe_bounds else 80
+    status_top = CAROUSEL_STATUS_BAR_TOP if safe_bounds else STATUS_BAR_TOP
 
-    poster_w, poster_h = 640, 920
+    draw_site_header(img, draw, header_h=header_h, logo_y=logo_y, target_h=logo_h)
+    draw_status_bar(draw, status_top, date_str, "Movie Revealed", movie_num_str)
+
+    if safe_bounds:
+        poster_w, poster_h = 520, 748
+        poster_y = 425
+        title_y, year_y, cta_y = 1198, 1270, 1360
+    else:
+        poster_w, poster_h = 640, 920
+        poster_y = 300
+        title_y, year_y, cta_y = 1250, 1325, 1420
     poster_x = (WIDTH - poster_w) // 2
-    poster_y = 300
 
     poster_img = download_image(poster_url, target_size=(poster_w, poster_h))
     if poster_img:
@@ -626,21 +652,24 @@ def create_reveal_slide(title, year, poster_url, date_str, movie_num_str):
     else:
         draw.rounded_rectangle([(poster_x, poster_y), (poster_x + poster_w, poster_y + poster_h)], radius=20, fill=(35, 35, 45))
 
-    font_movie = get_font(60)
-    font_year = get_font(44)
-
+    title_size = 56 if safe_bounds else 60
     title_text = f"{title}"
+    font_movie = get_font(title_size)
+    while title_size > 38 and draw.textbbox((0, 0), title_text, font=font_movie)[2] > WIDTH - 80:
+        title_size -= 4
+        font_movie = get_font(title_size)
+    font_year = get_font(40 if safe_bounds else 44)
+
     bbox_t = draw.textbbox((0, 0), title_text, font=font_movie)
-    draw.text(((WIDTH - (bbox_t[2] - bbox_t[0])) // 2, 1250), title_text, font=font_movie, fill=COLOR_BONEWHITE)
+    draw.text(((WIDTH - (bbox_t[2] - bbox_t[0])) // 2, title_y), title_text, font=font_movie, fill=COLOR_BONEWHITE)
 
     year_text = f"({year})"
     bbox_y = draw.textbbox((0, 0), year_text, font=font_year)
-    draw.text(((WIDTH - (bbox_y[2] - bbox_y[0])) // 2, 1325), year_text, font=font_year, fill=COLOR_ORANGE)
+    draw.text(((WIDTH - (bbox_y[2] - bbox_y[0])) // 2, year_y), year_text, font=font_year, fill=COLOR_ORANGE)
 
     cta_w = 960
     cta_h = 220
     cta_x = (WIDTH - cta_w) // 2
-    cta_y = 1420
 
     draw.rounded_rectangle([(cta_x, cta_y), (cta_x + cta_w, cta_y + cta_h)], radius=24, fill=COLOR_CARD_BG, outline=COLOR_GREEN, width=4)
 

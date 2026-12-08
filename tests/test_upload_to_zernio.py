@@ -176,6 +176,75 @@ class ZernioUploaderTests(unittest.TestCase):
         self.assertTrue(settings["draft"])
         self.assertNotIn("auto_add_music", settings)
 
+    def test_post_carousel_with_music_id_sets_music_sound_info(self):
+        client = self.make_client(
+            accounts=[
+                SimpleNamespace(
+                    field_id="tt-acc-1",
+                    platform=SimpleNamespace(value="tiktok"),
+                    username="guessthemovie.me",
+                    display_name="Guess the Movie",
+                    is_active=True,
+                )
+            ]
+        )
+
+        with tempfile.TemporaryDirectory() as carousel_dir:
+            Image.new("RGB", (1080, 1920), "black").save(
+                os.path.join(carousel_dir, "slide_1.png")
+            )
+            with patch.object(
+                upload_to_zernio.requests, "put", return_value=Mock(status_code=200)
+            ):
+                upload_to_zernio.post_carousel_to_tiktok(
+                    carousel_dir,
+                    "Caption",
+                    music_id="7584037896080918529",
+                    client=client,
+                )
+
+        settings = client.posts.create_post.call_args.kwargs["tiktok_settings"]
+        self.assertEqual(
+            settings["musicSoundInfo"],
+            {"musicSoundId": "7584037896080918529"},
+        )
+        self.assertNotIn("auto_add_music", settings)
+
+    def test_list_commercial_music_filters_tracks(self):
+        client = self.make_client(
+            accounts=[
+                SimpleNamespace(
+                    field_id="tt-acc-1",
+                    platform=SimpleNamespace(value="tiktok"),
+                    username="guessthemovie.me",
+                    display_name="Guess the Movie",
+                    is_active=True,
+                )
+            ]
+        )
+        client.accounts.list_tik_tok_commercial_music.return_value = {
+            "tracks": [
+                {
+                    "id": "full-1",
+                    "name": "Sunset in Girona",
+                    "artist": "Noah",
+                    "genres": ["JAZZ"],
+                    "clip": {"id": "clip-1", "durationSec": 19},
+                },
+                {
+                    "id": "full-2",
+                    "name": "Loud Rock",
+                    "artist": "Band",
+                    "genres": ["ROCK"],
+                    "clip": {"id": "clip-2", "durationSec": 30},
+                },
+            ]
+        }
+
+        tracks = upload_to_zernio.list_commercial_music(client, query="jazz")
+        self.assertEqual(len(tracks), 1)
+        self.assertEqual(tracks[0]["id"], "clip-1")
+
     def test_failed_platform_status_raises(self):
         client = self.make_client(
             accounts=[

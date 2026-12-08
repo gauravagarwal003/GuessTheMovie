@@ -25,7 +25,7 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 from generate_short_video import (
     WIDTH, HEIGHT,
-    STATUS_BAR_TOP,
+    CAROUSEL_HEADER_H, CAROUSEL_LOGO_Y, CAROUSEL_LOGO_H, CAROUSEL_STATUS_BAR_TOP,
     COLOR_BODY_BG, COLOR_CARD_BG, COLOR_BONEWHITE, COLOR_ORANGE, COLOR_GREEN, COLOR_BLUE, COLOR_MUTED,
     get_font, draw_site_header, draw_status_bar, draw_rich_text, get_rich_text_width,
     create_review_slide, create_reveal_slide,
@@ -37,8 +37,14 @@ def create_cliffhanger_slide(date_str, movie_num_str):
     """Slide 6: Asks user to commit their guess in comments before swiping to answer."""
     img = Image.new("RGB", (WIDTH, HEIGHT), color=COLOR_BODY_BG)
     draw = ImageDraw.Draw(img)
-    draw_site_header(img, draw)
-    draw_status_bar(draw, STATUS_BAR_TOP, date_str, "Final Guess", movie_num_str)
+    draw_site_header(
+        img,
+        draw,
+        header_h=CAROUSEL_HEADER_H,
+        logo_y=CAROUSEL_LOGO_Y,
+        target_h=CAROUSEL_LOGO_H,
+    )
+    draw_status_bar(draw, CAROUSEL_STATUS_BAR_TOP, date_str, "Final Guess", movie_num_str)
 
     font_sub = get_font(42)
     font_huge = get_font(72)
@@ -48,18 +54,18 @@ def create_cliffhanger_slide(date_str, movie_num_str):
     # Subtitle
     t1 = "ALL 5 CLUES UNLOCKED"
     bbox1 = draw.textbbox((0, 0), t1, font=font_sub)
-    draw.text(((WIDTH - (bbox1[2] - bbox1[0])) // 2, 460), t1, font=font_sub, fill=COLOR_ORANGE)
+    draw.text(((WIDTH - (bbox1[2] - bbox1[0])) // 2, 520), t1, font=font_sub, fill=COLOR_ORANGE)
 
     # Main question
     t2 = "What's your final guess?"
     bbox2 = draw.textbbox((0, 0), t2, font=font_huge)
-    draw.text(((WIDTH - (bbox2[2] - bbox2[0])) // 2, 560), t2, font=font_huge, fill=COLOR_BONEWHITE)
+    draw.text(((WIDTH - (bbox2[2] - bbox2[0])) // 2, 610), t2, font=font_huge, fill=COLOR_BONEWHITE)
 
     # Prompt card
     card_w = 940
-    card_h = 320
+    card_h = 310
     card_x = (WIDTH - card_w) // 2
-    card_y = 740
+    card_y = 780
     draw.rounded_rectangle([(card_x, card_y), (card_x + card_w, card_y + card_h)], radius=24, fill=COLOR_CARD_BG, outline=COLOR_BLUE, width=3)
 
     c1 = "💬 Drop your guess in the comments"
@@ -108,6 +114,7 @@ def generate_carousel_for_date(date_str, output_dir=None):
             rev,
             total_reviews=5,
             show_intro=(idx == 1),
+            safe_bounds=True,
         )
         filename = f"slide_{idx}_review{idx}.png"
         filepath = os.path.join(output_dir, filename)
@@ -123,7 +130,7 @@ def generate_carousel_for_date(date_str, output_dir=None):
     print(f"   ✓ Slide 6: Cliffhanger ('Swipe to reveal 👉')")
 
     # Slide 7: Reveal
-    slide_7 = create_reveal_slide(title, year, poster, date_str, movie_num_str)
+    slide_7 = create_reveal_slide(title, year, poster, date_str, movie_num_str, safe_bounds=True)
     path_7 = os.path.join(output_dir, "slide_7_reveal.png")
     slide_7.save(path_7, "PNG")
     generated_files.append(path_7)

@@ -64,6 +64,36 @@ def list_connected_accounts(client, platform=None):
     return accounts
 
 
+def list_commercial_music(client, account_id=None, query=None):
+    """Return TikTok Commercial Music Library tracks available via Zernio."""
+    resolved_account_id = resolve_account_id(client, "tiktok", account_id)
+    response = client.accounts.list_tik_tok_commercial_music(resolved_account_id)
+    tracks = []
+    q = (query or "").strip().lower()
+    for track in response.get("tracks", []):
+        clip = track.get("clip") or {}
+        track_id = clip.get("id") or track.get("id")
+        if not track_id:
+            continue
+        item = {
+            "id": track_id,
+            "fullTrackId": track.get("id"),
+            "name": track.get("name", ""),
+            "artist": track.get("artist", ""),
+            "genres": track.get("genres") or [],
+            "durationSec": (clip.get("durationSec") or track.get("durationSec") or 0),
+            "previewUrl": clip.get("previewUrl") or track.get("previewUrl"),
+        }
+        if q:
+            haystack = " ".join(
+                [item["name"], item["artist"], " ".join(item["genres"])]
+            ).lower()
+            if q not in haystack:
+                continue
+        tracks.append(item)
+    return tracks
+
+
 def resolve_account_id(client, platform, account_id=None):
     """Use an explicit account ID or auto-select the sole active account for `platform`."""
     if account_id and account_id.strip():
@@ -228,6 +258,7 @@ def post_carousel_to_tiktok(
     privacy_level="PUBLIC_TO_EVERYONE",
     allow_comment=True,
     auto_add_music=True,
+    music_id=None,
     draft=False,
     dry_run=False,
     client=None,
@@ -254,6 +285,8 @@ def post_carousel_to_tiktok(
     }
     if draft:
         tiktok_settings["draft"] = True
+    elif music_id and str(music_id).strip():
+        tiktok_settings["musicSoundInfo"] = {"musicSoundId": str(music_id).strip()}
     else:
         tiktok_settings["auto_add_music"] = auto_add_music
 
@@ -342,6 +375,8 @@ def post_to_instagram(
 def main():
     parser = argparse.ArgumentParser(description="Upload and publish social posts via Zernio API")
     parser.add_argument("--list-accounts", action="store_true", help="List connected Zernio accounts")
+    parser.add_argument("--list-music", action="store_true", help="List TikTok Commercial Music tracks via Zernio")
+    parser.add_argument("--music-query", help="Optional filter for --list-music (name, artist, or genre)")
     parser.add_argument("--platform", choices=["tiktok", "instagram"], default="tiktok", help="Target platform")
     parser.add_argument("--carousel", help="Path to generated carousel directory")
     parser.add_argument("--video", help="Path to generated MP4 video (Instagram Reel)")
@@ -349,6 +384,7 @@ def main():
     parser.add_argument("--caption", help="Full post caption")
     parser.add_argument("--account-id", help="Explicit Zernio accountId")
     parser.add_argument("--api-key", help="Zernio API key (defaults to ZERNIO_API_KEY)")
+    parser.add_argument("--music-id", help="TikTok Commercial Music ID (clip.id from --list-music)")
     parser.add_argument("--draft", action="store_true", help="Send TikTok carousel as Creator Inbox draft")
     parser.add_argument("--no-auto-music", action="store_true", help="Disable auto_add_music on TikTok carousel")
     parser.add_argument("--dry-run", action="store_true", help="Validate without publishing")
@@ -359,6 +395,20 @@ def main():
         for acct in list_connected_accounts(client):
             status = "active" if acct["isActive"] else "inactive"
             print(f"{acct['platform']}: {acct['id']} (@{acct['username']}) [{status}]")
+        return
+
+    if args.list_music:
+        tracks = list_commercial_music(
+            client,
+            account_id=args.account_id or os.environ.get("ZERNIO_TIKTOK_ACCOUNT_ID"),
+            query=args.music_query,
+        )
+        for track in tracks:
+            genres = ", ".join(track["genres"]) or "ALL"
+            print(
+                f"{track['id']} | {track['name']} — {track['artist']} "
+                f"[{genres}, {track['durationSec']}s]"
+            )
         return
 
     caption = args.caption or (
@@ -378,6 +428,7 @@ def main():
             title=args.title,
             account_id=args.account_id or os.environ.get("ZERNIO_TIKTOK_ACCOUNT_ID"),
             auto_add_music=not args.no_auto_music,
+            music_id=args.music_id or os.environ.get("ZERNIO_TIKTOK_MUSIC_ID"),
             draft=args.draft,
             dry_run=args.dry_run,
             client=client,

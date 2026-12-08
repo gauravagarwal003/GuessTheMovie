@@ -23,7 +23,8 @@ Zernio (`zernio.com`) handles TikTok OAuth, pre-audited Direct Post (`PUBLIC_TO_
 * **Variables** (**Settings → Secrets and variables → Actions → Variables**):
   * `TIKTOK_PUBLISH_MODE`: `zernio`
   * `INSTAGRAM_PUBLISH_MODE`: `zernio` *(optional, once Instagram is connected in Zernio)* or `buffer` / `disabled`
-  * `ZERNIO_TIKTOK_DRAFT`: `false` *(set to `true` to deliver to TikTok Inbox instead of auto-posting with `auto_add_music`)*
+  * `ZERNIO_TIKTOK_DRAFT`: `false` *(set to `true` to deliver to TikTok Inbox instead of auto-posting with `auto_add_music`, letting you choose any trending sound in the TikTok app)*
+  * `ZERNIO_TIKTOK_MUSIC_ID`: *(optional; specific TikTok Commercial Music `clip.id` from `upload_to_zernio.py --list-music` to attach automatically instead of `auto_add_music`)*
   * `ZERNIO_TIKTOK_ACCOUNT_ID`: *(optional; only needed if more than one active TikTok account is connected in Zernio)*
   * `ZERNIO_INSTAGRAM_ACCOUNT_ID`: *(optional; only needed if more than one active Instagram account is connected in Zernio)*
 
