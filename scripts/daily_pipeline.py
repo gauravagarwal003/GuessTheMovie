@@ -6,8 +6,8 @@ The single master orchestrator that:
 2. Renders the 1080x1920 video (with synchronized audio for YouTube Shorts)
 3. Renders the 7-slide photo carousel (for TikTok Photo Mode & Instagram)
 4. Posts to YouTube Shorts (automated via YouTube Data API v3)
-5. Posts to TikTok (API / Webhook / Buffer / macOS Helper)
-6. Posts to Instagram (Buffer / Webhook / Meta Graph API / macOS Helper)
+5. Sends the carousel to TikTok's inbox so the creator can add audio and publish
+6. Publishes an Instagram Reel with audio selected through Meta's Audio API
 7. Generates Letterboxd reviewer outreach links
 """
 
@@ -28,8 +28,21 @@ from generate_short_video import (
 from generate_carousel import generate_carousel_for_date
 from review_commenter import generate_comments_for_date
 
+if __package__:
+    from .social_media_storage import R2MediaStore
+else:
+    from social_media_storage import R2MediaStore
+
+
 def run_pipeline(date_str=None, make_carousel=True, make_video=True, 
                  upload_youtube=False, upload_tiktok=False, upload_instagram=False):
+    tiktok_mode = os.environ.get("TIKTOK_PUBLISH_MODE", "disabled").strip().lower()
+    instagram_mode = os.environ.get("INSTAGRAM_PUBLISH_MODE", "disabled").strip().lower()
+    if upload_tiktok and tiktok_mode not in {"disabled", "buffer", "inbox_upload"}:
+        raise ValueError(f"Unsupported TIKTOK_PUBLISH_MODE: {tiktok_mode}")
+    if upload_instagram and instagram_mode not in {"disabled", "buffer", "meta_audio"}:
+        raise ValueError(f"Unsupported INSTAGRAM_PUBLISH_MODE: {instagram_mode}")
+
     # 1. Resolve target date
     date_str = resolve_target_date(date_str)
 
@@ -91,83 +104,200 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
             print(f"⚠️ YouTube upload error: {e}")
             youtube_upload_error = e
 
-    # Buffer reminders let the creator select licensed/trending audio in each app.
+    # Buffer reminders are still available as an explicit fallback mode.
     buffer_api_key = os.environ.get("BUFFER_API_KEY") or os.environ.get("BUFFER_ACCESS_TOKEN")
     buffer_channels = [p.strip() for p in os.environ.get("BUFFER_CHANNEL_IDS", "").split(",") if p.strip()]
     buffer_reminder_due_at = (
         datetime.now(timezone.utc) + timedelta(minutes=5)
     ).isoformat(timespec="seconds").replace("+00:00", "Z")
     social_dispatch_errors = []
+    r2_media_store = None
 
-    # 5. Send the photo carousel to TikTok as a reminder, not a silent auto-publish.
+    def get_r2_media_store():
+        nonlocal r2_media_store
+        if r2_media_store is None:
+            r2_media_store = R2MediaStore.from_environment()
+        return r2_media_store
+
+    # 5. Send the photo carousel to TikTok's inbox so audio can be added in TikTok.
     if upload_tiktok:
-        print("\n▶️ Step 4: Creating TikTok photo-carousel reminder...")
-        try:
-            import upload_to_tiktok
-            if not carousel_dir:
-                raise RuntimeError("TikTok Photo Mode requires the generated carousel.")
+        if tiktok_mode == "disabled":
+            print("\n⏭️ TikTok publishing is disabled (TIKTOK_PUBLISH_MODE=disabled).")
+        else:
+            print(f"\n▶️ Step 4: Sending TikTok carousel ({tiktok_mode})...")
+            try:
+                import upload_to_tiktok
+                if not carousel_dir:
+                    raise RuntimeError("TikTok Photo Mode requires the generated carousel.")
 
-            if buffer_api_key and buffer_channels:
-                import upload_to_buffer
-                created = upload_to_buffer.post_carousel_to_buffer(
-                    carousel_dir,
-                    social_caption,
-                    buffer_api_key,
-                    buffer_channels,
-                    due_at=buffer_reminder_due_at,
-                    services=["tiktok"],
-                    notification=True,
-                )
-                if not created:
-                    raise RuntimeError("Buffer did not create a TikTok carousel reminder.")
-            else:
-                webhook = os.environ.get("TIKTOK_WEBHOOK_URL") or os.environ.get("SOCIAL_WEBHOOK_URL")
-                if webhook:
-                    dispatched = upload_to_tiktok.post_via_webhook(carousel_dir, social_caption, webhook)
-                    if not dispatched:
-                        raise RuntimeError("TikTok carousel webhook dispatch failed.")
-                elif os.environ.get("TIKTOK_ACCESS_TOKEN"):
-                    raise RuntimeError(
-                        "The configured TikTok API path uploads videos only; carousel reminders require Buffer or a webhook."
+                if tiktok_mode == "inbox_upload":
+                    client_key = os.environ.get("TIKTOK_CLIENT_KEY")
+                    client_secret = os.environ.get("TIKTOK_CLIENT_SECRET")
+                    if not client_key or not client_secret:
+                        raise RuntimeError(
+                            "TikTok inbox upload requires TIKTOK_CLIENT_KEY and "
+                            "TIKTOK_CLIENT_SECRET."
+                        )
+
+                    store = get_r2_media_store()
+                    state_key = "oauth/tiktok.json"
+                    token_state = store.read_private_json(state_key) or {}
+                    refresh_token = token_state.get("refresh_token") or os.environ.get(
+                        "TIKTOK_REFRESH_TOKEN"
                     )
-                else:
-                    upload_to_tiktok.local_macos_helper(carousel_dir, social_caption)
-        except Exception as e:
-            print(f"⚠️ TikTok carousel dispatch error: {e}")
-            social_dispatch_errors.append(f"TikTok: {e}")
+                    if not refresh_token:
+                        raise RuntimeError(
+                            "TikTok inbox upload needs TIKTOK_REFRESH_TOKEN for its "
+                            "first run or a saved token in the private R2 state bucket."
+                        )
 
-    # 6. Send the generated video to Instagram as a Reel reminder.
+                    token_data = upload_to_tiktok.refresh_access_token(
+                        client_key,
+                        client_secret,
+                        refresh_token,
+                    )
+                    store.write_private_json(
+                        state_key,
+                        {
+                            "refresh_token": token_data["refresh_token"],
+                            "open_id": token_data.get("open_id"),
+                        },
+                    )
+
+                    run_id = os.environ.get("GITHUB_RUN_ID", "local")
+                    image_paths = sorted(
+                        os.path.join(carousel_dir, name)
+                        for name in os.listdir(carousel_dir)
+                        if name.lower().endswith(".png")
+                    )
+                    if not image_paths:
+                        raise RuntimeError("No PNG carousel slides were generated.")
+
+                    image_urls = upload_to_tiktok.upload_carousel_images_to_public_storage(
+                        image_paths,
+                        store,
+                        f"{date_str}/{run_id}/tiktok",
+                    )
+                    publish_id = upload_to_tiktok.post_photo_inbox_upload(
+                        image_urls,
+                        social_caption,
+                        token_data["access_token"],
+                    )
+                    print(f"   TikTok upload ID: {publish_id}")
+                elif tiktok_mode == "buffer":
+                    if buffer_api_key and buffer_channels:
+                        import upload_to_buffer
+                        created = upload_to_buffer.post_carousel_to_buffer(
+                            carousel_dir,
+                            social_caption,
+                            buffer_api_key,
+                            buffer_channels,
+                            due_at=buffer_reminder_due_at,
+                            services=["tiktok"],
+                            notification=True,
+                        )
+                        if not created:
+                            raise RuntimeError("Buffer did not create a TikTok carousel reminder.")
+                    else:
+                        raise RuntimeError(
+                            "TIKTOK_PUBLISH_MODE=buffer requires BUFFER_API_KEY and "
+                            "BUFFER_CHANNEL_IDS."
+                        )
+            except Exception as e:
+                print(f"⚠️ TikTok carousel dispatch error: {e}")
+                social_dispatch_errors.append(f"TikTok: {e}")
+
+    # 6. Send the generated video to Instagram as a Reel with a trending audio asset.
     if upload_instagram:
-        print("\n▶️ Step 5: Creating Instagram Reel reminder...")
-        try:
-            if not video_path:
-                raise RuntimeError("Instagram Reels require the generated video.")
+        if instagram_mode == "disabled":
+            print("\n⏭️ Instagram publishing is disabled (INSTAGRAM_PUBLISH_MODE=disabled).")
+        else:
+            print(f"\n▶️ Step 5: Publishing Instagram Reel ({instagram_mode})...")
+            try:
+                if not video_path:
+                    raise RuntimeError("Instagram Reels require the generated video.")
 
-            if buffer_api_key and buffer_channels:
-                import upload_to_buffer
-                created = upload_to_buffer.post_video_to_buffer(
-                    video_path,
-                    social_caption,
-                    buffer_api_key,
-                    buffer_channels,
-                    due_at=buffer_reminder_due_at,
-                    services=["instagram"],
-                    notification=True,
-                )
-                if not created:
-                    raise RuntimeError("Buffer did not create an Instagram Reel reminder.")
-            else:
-                import upload_to_instagram
-                webhook = os.environ.get("INSTAGRAM_WEBHOOK_URL") or os.environ.get("SOCIAL_WEBHOOK_URL")
-                if webhook:
-                    dispatched = upload_to_instagram.post_via_webhook(video_path, social_caption, webhook)
-                    if not dispatched:
-                        raise RuntimeError("Instagram Reel webhook dispatch failed.")
-                else:
-                    upload_to_instagram.local_macos_helper(video_path, social_caption)
-        except Exception as e:
-            print(f"⚠️ Instagram Reel dispatch error: {e}")
-            social_dispatch_errors.append(f"Instagram: {e}")
+                if instagram_mode == "meta_audio":
+                    import upload_to_instagram
+
+                    ig_user_id = os.environ.get("INSTAGRAM_USER_ID")
+                    app_id = os.environ.get("INSTAGRAM_APP_ID")
+                    app_secret = os.environ.get("INSTAGRAM_APP_SECRET")
+                    if not ig_user_id or not app_id or not app_secret:
+                        raise RuntimeError(
+                            "Instagram Meta Audio publishing requires INSTAGRAM_USER_ID, "
+                            "INSTAGRAM_APP_ID, and INSTAGRAM_APP_SECRET."
+                        )
+
+                    store = get_r2_media_store()
+                    state_key = "oauth/instagram.json"
+                    token_state = store.read_private_json(state_key) or {}
+                    access_token = token_state.get("access_token") or os.environ.get(
+                        "INSTAGRAM_ACCESS_TOKEN"
+                    )
+                    if not access_token:
+                        raise RuntimeError(
+                            "Instagram publishing needs INSTAGRAM_ACCESS_TOKEN for its "
+                            "first run or a saved token in the private R2 state bucket."
+                        )
+
+                    api_version = os.environ.get("META_GRAPH_API_VERSION", "v22.0")
+                    token_data = upload_to_instagram.refresh_long_lived_access_token(
+                        access_token,
+                        app_id,
+                        app_secret,
+                        api_version=api_version,
+                    )
+                    access_token = token_data["access_token"]
+                    store.write_private_json(
+                        state_key,
+                        {"access_token": access_token},
+                    )
+
+                    run_id = os.environ.get("GITHUB_RUN_ID", "local")
+                    video_url = store.upload_public_file(
+                        video_path,
+                        f"{date_str}/{run_id}/instagram/{os.path.basename(video_path)}",
+                    )
+                    audio = upload_to_instagram.get_trending_audio(
+                        ig_user_id,
+                        access_token,
+                        api_version=api_version,
+                    )
+                    reel_id = upload_to_instagram.post_reel_with_audio(
+                        video_url,
+                        social_caption,
+                        ig_user_id,
+                        access_token,
+                        audio["audio_id"],
+                        api_version=api_version,
+                    )
+                    print(
+                        f"   Instagram Reel ID: {reel_id} "
+                        f"(audio: {audio.get('title', audio['audio_id'])})"
+                    )
+                elif instagram_mode == "buffer":
+                    if buffer_api_key and buffer_channels:
+                        import upload_to_buffer
+                        created = upload_to_buffer.post_video_to_buffer(
+                            video_path,
+                            social_caption,
+                            buffer_api_key,
+                            buffer_channels,
+                            due_at=buffer_reminder_due_at,
+                            services=["instagram"],
+                            notification=True,
+                        )
+                        if not created:
+                            raise RuntimeError("Buffer did not create an Instagram Reel reminder.")
+                    else:
+                        raise RuntimeError(
+                            "INSTAGRAM_PUBLISH_MODE=buffer requires BUFFER_API_KEY and "
+                            "BUFFER_CHANNEL_IDS."
+                        )
+            except Exception as e:
+                print(f"⚠️ Instagram Reel dispatch error: {e}")
+                social_dispatch_errors.append(f"Instagram: {e}")
 
     # 7. Reviewer Outreach Summary
     print("\n▶️ Step 6: Letterboxd Reviewer Outreach Links:")

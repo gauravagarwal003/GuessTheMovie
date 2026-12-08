@@ -1,5 +1,6 @@
 pandas
 requests
+boto3
 beautifulsoup4
 lxml
 selenium

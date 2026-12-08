@@ -169,6 +169,144 @@ def post_reel_via_meta_graph(video_url, caption, ig_user_id, access_token):
     print(f"🎉 Success! Instagram Reel published (ID: {reel_id})")
     return reel_id
 
+
+def refresh_long_lived_access_token(access_token, app_id, app_secret, api_version="v22.0"):
+    """Exchange a valid Instagram/Facebook user token for a refreshed long-lived token."""
+    response = requests.get(
+        f"https://graph.facebook.com/{api_version}/oauth/access_token",
+        params={
+            "grant_type": "fb_exchange_token",
+            "client_id": app_id,
+            "client_secret": app_secret,
+            "fb_exchange_token": access_token,
+        },
+        timeout=30,
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"Instagram token refresh failed: {response.text}")
+
+    result = response.json()
+    if not result.get("access_token"):
+        raise RuntimeError(f"Instagram token refresh returned no token: {result}")
+    return result
+
+
+def get_trending_audio(ig_user_id, access_token, api_version="v22.0"):
+    """Return a currently trending music asset available to the Instagram Audio API."""
+    response = requests.get(
+        f"https://graph.facebook.com/{api_version}/ig_audio",
+        params={
+            "audio_type": "music",
+            "user_id": ig_user_id,
+            "access_token": access_token,
+        },
+        timeout=30,
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"Instagram trending-audio search failed: {response.text}")
+
+    result = response.json()
+    audio = next(
+        (item for item in result.get("audio", []) if item.get("audio_id")),
+        None,
+    )
+    if not audio:
+        raise RuntimeError(f"Instagram returned no trending music assets: {result}")
+
+    print(
+        "🎵 Selected Instagram audio: "
+        f"{audio.get('title', 'Unknown title')} — "
+        f"{audio.get('display_artist', 'Unknown artist')}"
+    )
+    return audio
+
+
+def post_reel_with_audio(
+    video_url,
+    caption,
+    ig_user_id,
+    access_token,
+    audio_id,
+    api_version="v22.0",
+):
+    """Create and publish an Instagram Reel with an Instagram Audio API track."""
+    if not audio_id:
+        raise ValueError("Instagram Reel publishing requires an audio asset ID.")
+
+    base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
+    response = requests.post(
+        f"{base_url}/media",
+        data={
+            "media_type": "REELS",
+            "video_url": video_url,
+            "caption": caption,
+            "audio_configuration": json.dumps(
+                {
+                    "audio_id": audio_id,
+                    "audio_volume": 100,
+                    "video_volume": 1,
+                }
+            ),
+            "access_token": access_token,
+        },
+        timeout=60,
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"Failed to create Instagram Reel container: {response.text}")
+
+    creation_id = response.json().get("id")
+    if not creation_id:
+        raise RuntimeError(f"Instagram returned no Reel container ID: {response.text}")
+
+    for _ in range(30):
+        time.sleep(5)
+        status_response = requests.get(
+            f"https://graph.facebook.com/{api_version}/{creation_id}",
+            params={"fields": "status_code", "access_token": access_token},
+            timeout=30,
+        )
+        if status_response.status_code != 200:
+            raise RuntimeError(
+                f"Failed to check Instagram Reel processing: {status_response.text}"
+            )
+
+        status_data = status_response.json()
+        if status_data.get("error"):
+            raise RuntimeError(
+                f"Instagram Reel processing returned an error: {status_data['error']}"
+            )
+        status = status_data.get("status_code")
+        if status == "FINISHED":
+            break
+        if status == "ERROR":
+            raise RuntimeError(
+                f"Instagram Reel encoding failed: {status_response.text}"
+            )
+        if not status:
+            raise RuntimeError(
+                f"Instagram returned no Reel processing status: {status_response.text}"
+            )
+    else:
+        raise TimeoutError("Instagram Reel encoding did not finish within 150 seconds.")
+
+    publish_response = requests.post(
+        f"{base_url}/media_publish",
+        data={
+            "creation_id": creation_id,
+            "access_token": access_token,
+        },
+        timeout=60,
+    )
+    if publish_response.status_code != 200:
+        raise RuntimeError(f"Failed to publish Instagram Reel: {publish_response.text}")
+
+    reel_id = publish_response.json().get("id")
+    if not reel_id:
+        raise RuntimeError(f"Instagram returned no published Reel ID: {publish_response.text}")
+    print(f"🎉 Instagram Reel published with audio (ID: {reel_id})")
+    return reel_id
+
+
 def post_via_webhook(media_path, caption, webhook_url):
     """
     Dispatches media (folder of carousel slides or MP4) to a Make.com / Zapier webhook.

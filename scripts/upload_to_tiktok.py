@@ -9,12 +9,186 @@ Uploads or dispatches a video or photo carousel to TikTok using either:
 
 import os
 import sys
-import json
 import argparse
 import subprocess
+import tempfile
+import time
 import requests
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+def exchange_authorization_code(code, redirect_uri, client_key, client_secret):
+    """Exchange a TikTok OAuth authorization code for user tokens."""
+    response = requests.post(
+        "https://open.tiktokapis.com/v2/oauth/token/",
+        data={
+            "client_key": client_key,
+            "client_secret": client_secret,
+            "code": code,
+            "grant_type": "authorization_code",
+            "redirect_uri": redirect_uri,
+        },
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        timeout=30,
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"TikTok authorization exchange failed: {response.text}")
+
+    result = response.json()
+    if result.get("error"):
+        raise RuntimeError(
+            f"TikTok authorization exchange failed: "
+            f"{result.get('error_description', result['error'])}"
+        )
+    if not result.get("access_token") or not result.get("refresh_token"):
+        raise RuntimeError(f"TikTok authorization response is incomplete: {result}")
+    return result
+
+
+def refresh_access_token(client_key, client_secret, refresh_token):
+    """Exchange a TikTok refresh token for the current access and refresh tokens."""
+    resp = requests.post(
+        "https://open.tiktokapis.com/v2/oauth/token/",
+        data={
+            "client_key": client_key,
+            "client_secret": client_secret,
+            "grant_type": "refresh_token",
+            "refresh_token": refresh_token,
+        },
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        timeout=30,
+    )
+    if resp.status_code != 200:
+        raise RuntimeError(f"TikTok token refresh failed: {resp.text}")
+
+    result = resp.json()
+    if result.get("error") not in (None, "ok"):
+        raise RuntimeError(
+            f"TikTok token refresh failed: {result.get('error_description', result)}"
+        )
+
+    data = result.get("data", result)
+    if not data.get("access_token") or not data.get("refresh_token"):
+        raise RuntimeError(f"TikTok token refresh returned incomplete data: {result}")
+    return data
+
+
+def post_photo_inbox_upload(image_urls, caption, access_token):
+    """Upload a photo carousel to TikTok's inbox so the creator can add audio."""
+    if not image_urls:
+        raise ValueError("TikTok Photo Mode requires at least one image URL.")
+    if len(image_urls) > 35:
+        raise ValueError("TikTok Photo Mode supports at most 35 images.")
+
+    response = requests.post(
+        "https://open.tiktokapis.com/v2/post/publish/content/init/",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json; charset=UTF-8",
+        },
+        json={
+            "post_info": {"description": caption[:4000]},
+            "source_info": {
+                "source": "PULL_FROM_URL",
+                "photo_cover_index": 0,
+                "photo_images": image_urls,
+            },
+            "post_mode": "MEDIA_UPLOAD",
+            "media_type": "PHOTO",
+        },
+        timeout=60,
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"TikTok photo upload failed: {response.text}")
+
+    result = response.json()
+    error = result.get("error", {})
+    if error.get("code") != "ok":
+        raise RuntimeError(
+            f"TikTok photo upload failed: {error.get('message', result)}"
+        )
+
+    publish_id = result.get("data", {}).get("publish_id")
+    if not publish_id:
+        raise RuntimeError(f"TikTok photo upload returned no publish ID: {result}")
+
+    wait_for_photo_inbox_upload(publish_id, access_token)
+    return publish_id
+
+
+def wait_for_photo_inbox_upload(publish_id, access_token):
+    """Wait for TikTok to finish pulling the photos and deliver the inbox notification."""
+    for _ in range(60):
+        response = requests.post(
+            "https://open.tiktokapis.com/v2/post/publish/status/fetch/",
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json; charset=UTF-8",
+            },
+            json={"publish_id": publish_id},
+            timeout=30,
+        )
+        if response.status_code != 200:
+            raise RuntimeError(f"TikTok upload status check failed: {response.text}")
+
+        result = response.json()
+        error = result.get("error", {})
+        if error.get("code") != "ok":
+            raise RuntimeError(
+                f"TikTok upload status check failed: {error.get('message', result)}"
+            )
+
+        data = result.get("data", {})
+        status = data.get("status")
+        if status in {"SEND_TO_USER_INBOX", "PUBLISH_COMPLETE"}:
+            print(
+                "📨 TikTok carousel is in the TikTok inbox. "
+                "Open its notification to add audio and finish publishing."
+            )
+            return status
+        if status == "FAILED":
+            raise RuntimeError(
+                f"TikTok photo upload failed: {data.get('fail_reason', 'unknown reason')}"
+            )
+        time.sleep(5)
+
+    raise TimeoutError(
+        "TikTok did not confirm inbox delivery within 5 minutes. "
+        "Check the TikTok upload status before retrying to avoid duplicate drafts."
+    )
+
+
+def upload_carousel_images_to_public_storage(image_paths, storage, object_prefix):
+    """Convert generated PNG slides to TikTok-compatible JPEGs and host them on R2."""
+    from PIL import Image
+
+    image_urls = []
+    with tempfile.TemporaryDirectory(prefix="tiktok-photo-") as temp_dir:
+        for index, image_path in enumerate(image_paths):
+            output_path = os.path.join(temp_dir, f"slide_{index + 1:02d}.jpg")
+            with Image.open(image_path) as source:
+                image = source.convert("RGB")
+                image.thumbnail((1920, 1920), Image.Resampling.LANCZOS)
+                image.save(
+                    output_path,
+                    format="JPEG",
+                    quality=95,
+                    subsampling=0,
+                    optimize=True,
+                )
+
+            if os.path.getsize(output_path) > 20 * 1024 * 1024:
+                raise RuntimeError(
+                    f"TikTok carousel image exceeds the 20 MB limit: {image_path}"
+                )
+            image_urls.append(
+                storage.upload_public_file(
+                    output_path,
+                    f"{object_prefix}/slide_{index + 1:02d}.jpg",
+                )
+            )
+    return image_urls
+
 
 def post_via_tiktok_api(media_path, caption, access_token):
     """
