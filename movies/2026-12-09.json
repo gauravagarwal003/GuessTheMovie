@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-09",
+  "movieID": "the-flash",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "7",
+      "date": "June 8, 2023",
+      "username": "Mr_Bamason",
+      "numLikes": "529",
+      "rating": "1.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/1/4/0/0/1/1/shard/avtr-0-80-0-80-crop.jpg?v=a5f65d5c11",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>The only cameo I had any reaction to was the director’s.</p>\n",
+      "link": "https://letterboxd.com/mr_bamason/film/the-flash/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "10",
+      "date": "June 17, 2023",
+      "username": "Matthew Lewis",
+      "numLikes": "529",
+      "rating": "2.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/4/1/0/4/5/1/shard/avtr-0-80-0-80-crop.jpg?v=cb2a8c4bcc",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>I don't know what this says about me but the scene where the babies are falling out of the building left me in absolute hysterics.</p>\n",
+      "link": "https://letterboxd.com/mattlewis/film/the-flash/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "13",
+      "date": "June 15, 2023",
+      "username": "DrewMcWeeny",
+      "numLikes": "253",
+      "rating": "",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/3/8/0/9/1/6/shard/avtr-0-80-0-80-crop.jpg?v=788f76b32b",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>For the first half-hour, I thought, \"Holy shit, this might be great.\"</p><p>Then there were two more hours.</p><p>Not for me.</p><p>On the other hand, if you're an emotionally stunted weirdo who wants your pop culture chock full of dead-eyed CGI recreations of long-deceased icons? Boner city.</p>\n",
+      "link": "https://letterboxd.com/drewmcweeny/film/the-flash/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "3",
+      "date": "June 15, 2023",
+      "username": "joão vitor",
+      "numLikes": "133",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/6/3/8/5/5/1/8/shard/avtr-0-80-0-80-crop.jpg?v=0437d4ad27",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>when the rock said “the dc universe will never be the same again” i guess he wasn’t lying</p>\n",
+      "link": "https://letterboxd.com/dayaonfilm/film/the-flash/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "4",
+      "date": "July 24, 2023",
+      "username": "Cian Mulligan",
+      "numLikes": "130",
+      "rating": "2.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/3/1/2/0/6/7/shard/avtr-0-80-0-80-crop.jpg?v=2394bd8fce",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>Ezra Miller giving moral advice on being kind to people. What a world.</p>\n",
+      "link": "https://letterboxd.com/cianmulligan/film/the-flash/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B0b9ljOSC",
+    "prime-video": "https://link.amazon/A0ahiDC1T"
+  }
+}
