@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-10",
+  "movieID": "willy-wonka-the-chocolate-factory",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "0",
+      "date": "November 16, 2023",
+      "username": "Karsten",
+      "numLikes": "3283",
+      "rating": "4.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/twitter/4/9/0/4/5/7/shard/http___pbs.twimg.com_profile_images_1001935353740177414_9ZQ0Noe4-0-80-0-80-crop.jpg?v=2627a755b4",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>average brewery tour</p>\n",
+      "link": "https://letterboxd.com/kurstboy/film/willy-wonka-the-chocolate-factory/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "5",
+      "date": "August 2, 2023",
+      "username": "jeaba",
+      "numLikes": "1010",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/6/6/1/5/0/5/2/shard/avtr-0-80-0-80-crop.jpg?v=78d1396164",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>why did no one ever tell me this is a slasher film</p>\n",
+      "link": "https://letterboxd.com/jeaba/film/willy-wonka-the-chocolate-factory/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "January 8, 2022",
+      "username": "nicole silverberg",
+      "numLikes": "118",
+      "rating": "",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/8/6/3/4/8/3/shard/avtr-0-80-0-80-crop.jpg?v=8ad5718c99",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>absolutely formative movie for me. I think it’s good for children to see movies where cool adults openly disdain shithead kids. perfect chaos, still the best</p>\n",
+      "link": "https://letterboxd.com/nicolesilv/film/willy-wonka-the-chocolate-factory/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "19",
+      "date": "June 5, 2021",
+      "username": "Timcop",
+      "numLikes": "1192",
+      "rating": "4.5",
+      "profilePhotoLink": "https://secure.gravatar.com/avatar/925e3b5ab1e6ad7d40a5d595a883e691?rating=PG&size=80&border=&default=https%3A%2F%2Fs.ltrbxd.com%2Fstatic%2Fimg%2Favatar80-CTtJ8HSs.png",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>where do the grandparents piss and shit if they never get out of that big bed</p>\n",
+      "link": "https://letterboxd.com/timcop/film/willy-wonka-the-chocolate-factory/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "February 5, 2022",
+      "username": "Matt Singer",
+      "numLikes": "1212",
+      "rating": "5.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/8/7/8/6/shard/avtr-0-80-0-80-crop.jpg?v=9f674af199",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>A kid on the bus told me if you sing “The Candy Man” five times in front of a mirror Gene Wilder appears and turns you into a giant blueberry.</p>\n",
+      "link": "https://letterboxd.com/superpulse/film/willy-wonka-the-chocolate-factory/1/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B0bRRmU0l",
+    "prime-video": "https://link.amazon/A06BYJIL7"
+  }
+}
