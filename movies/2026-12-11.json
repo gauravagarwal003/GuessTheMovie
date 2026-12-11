@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-11",
+  "movieID": "happy-death-day",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "19",
+      "date": "November 7, 2017",
+      "username": "Marian",
+      "numLikes": "3129",
+      "rating": "3.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/3/9/4/8/9/shard/avtr-0-80-0-80-crop.jpg?v=c0af9ceabb",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>this girl changes her ringtone to it's your birthday on her birthday when she doesn't want anyone to know it's her birthday???? ok</p>\n",
+      "link": "https://letterboxd.com/marianjune/film/happy-death-day/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "1",
+      "date": "September 28, 2019",
+      "username": "🌻 lindsay 🌻",
+      "numLikes": "1527",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/4/5/1/0/9/3/shard/avtr-0-80-0-80-crop.jpg?v=9987991b98",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>This is just what being in a sorority is like I think.</p>\n",
+      "link": "https://letterboxd.com/hewasthrfriendd/film/happy-death-day/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "13",
+      "date": "October 15, 2017",
+      "username": "Kait",
+      "numLikes": "8508",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/4/3/8/6/7/shard/avtr-0-80-0-80-crop.jpg?v=d7186e7697",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>I can’t believe a blonde straight girl named tree singlehandedly ended homophobia</p>\n",
+      "link": "https://letterboxd.com/kimwexler/film/happy-death-day/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "October 29, 2017",
+      "username": "cinéfila... 🕯️",
+      "numLikes": "2611",
+      "rating": "3.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/5/9/3/8/0/shard/avtr-0-80-0-80-crop.jpg?v=015b074015",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>this was a lot of fun! i really wanna get killed and solve my own murder now</p>\n",
+      "link": "https://letterboxd.com/childrenofmen/film/happy-death-day/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "3",
+      "date": "February 22, 2023",
+      "username": "kat🕷",
+      "numLikes": "132",
+      "rating": "4.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/7/6/5/0/2/1/1/shard/avtr-0-80-0-80-crop.jpg?v=fb271e2c05",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>Great mix of \"Groundhog Day\" and \"Final Destination\".  Original idea, convincing actors, an almost classic atmosphere - you somehow feel reminded of the blissful \"Scream\" days.</p>\n",
+      "link": "https://letterboxd.com/frostyfoxx/film/happy-death-day/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B08OfPudW"
+  }
+}
