@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-10T05:00:14.698Z",
-  "totalDates": 319,
-  "latestDate": "2026-12-10",
+  "generatedAt": "2026-12-11T05:00:14.514Z",
+  "totalDates": 320,
+  "latestDate": "2026-12-11",
   "dates": [
     "2025-03-07",
     "2025-03-08",
@@ -321,7 +321,8 @@
     "2026-11-29",
     "2026-12-08",
     "2026-12-09",
-    "2026-12-10"
+    "2026-12-10",
+    "2026-12-11"
   ],
   "metadata": {
     "2025-03-07": {
@@ -1598,6 +1599,10 @@
     },
     "2026-12-10": {
       "movieID": "willy-wonka-the-chocolate-factory",
+      "reviewCount": 5
+    },
+    "2026-12-11": {
+      "movieID": "happy-death-day",
       "reviewCount": 5
     }
   }
