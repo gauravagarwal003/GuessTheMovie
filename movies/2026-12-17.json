@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-17",
+  "movieID": "emilia-perez",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "53",
+      "date": "November 1, 2024",
+      "username": "Sergio Muñoz Esquer",
+      "numLikes": "10014",
+      "rating": "1.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/8/0/0/6/8/8/shard/avtr-0-80-0-80-crop.jpg?v=d1e6359a30",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>Of course all the gringos clapped at the end.</p>\n",
+      "link": "https://letterboxd.com/elsergiomunoz/film/emilia-perez/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "January 6, 2025",
+      "username": "James (Schaffrillas)",
+      "numLikes": "41333",
+      "rating": "1.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/2/0/3/7/7/7/shard/avtr-0-80-0-80-crop.jpg?v=ff62b2f12e",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>Impressive! A musical with zero (0) good songs!</p><p>If Selena Gomez gets nominated for an Oscar for this performance I am keying the Academy's cars</p>\n",
+      "link": "https://letterboxd.com/schaffrillas/film/emilia-perez/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "47",
+      "date": "May 19, 2024",
+      "username": "Reece",
+      "numLikes": "7955",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/9/2/6/4/8/1/shard/avtr-0-80-0-80-crop.jpg?v=e99f5493c1",
+      "liked": false,
+      "collapsed": false,
+      "text": " <p>it rocks seeing zoe saldana kill it when she is neither green nor blue</p> ",
+      "link": "https://letterboxd.com/rfeldman9/film/emilia-perez/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "43",
+      "date": "January 9, 2025",
+      "username": "Sethsreviews",
+      "numLikes": "5304",
+      "rating": "1.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/6/2/4/5/6/0/0/shard/avtr-0-80-0-80-crop.jpg?v=ae31c89c86",
+      "liked": false,
+      "collapsed": false,
+      "text": " <p>misguided, ugly &amp; bafflingly regressive. a pretty major backwards step for trans representation because of how anchored it is by heinous stereotypes  - will undoubtedly go down as one of the worst ever films to receive multiple Oscar noms, and that’s saying something. a complete and utter calamity, start to finish.</p> ",
+      "link": "https://letterboxd.com/sethsreviews/film/emilia-perez/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "28",
+      "date": "November 14, 2024",
+      "username": "Josh Lewis",
+      "numLikes": "5554",
+      "rating": "1.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/7/1/6/5/6/shard/avtr-0-80-0-80-crop.jpg?v=a052171a7a",
+      "liked": false,
+      "collapsed": true,
+      "text": "  <p>The kind of misguided and tasteless arthouse soup only an unchecked Frenchman could deliver and a Cannes audience could eat up. More impressive than how it butchers just about everything it's trying to frivolously sentimentalize about Mexican cartel drug wars and the trans experience is how simply bad it looks and sounds as the comically melodramatic telenovela musical it aspires to be. Anything you might momentarily assume based on clips you'll find circulating online about its \"but what a big,…</p>  ",
+      "link": "https://letterboxd.com/thejoshl/film/emilia-perez/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B0ecqljnD"
+  }
+}
