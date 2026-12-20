@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
 upload_to_zernio.py
-Publishes daily photo carousels to TikTok (and optional Reels/carousels to
-Instagram) through the Zernio API using `zernio-sdk`.
+Publishes daily photo carousels or videos to TikTok (and optional Reels/carousels
+to Instagram) through the Zernio API using `zernio-sdk`.
 
 Features:
 - `--list-accounts`: Lists connected Zernio social accounts and IDs.
 - `--carousel <dir>`: Converts PNG slides to JPEG, uploads via `/v1/media/presign`,
   and publishes (or drafts) via `POST /v1/posts`.
 - `--video <mp4>`: Uploads an MP4 video via `/v1/media/presign` and publishes via
-  `POST /v1/posts`.
+  `POST /v1/posts` (for Instagram Reels or TikTok video posts / fallbacks).
 """
 
 import argparse
@@ -27,7 +27,12 @@ MAX_INSTAGRAM_SLIDES = 20
 MAX_TIKTOK_IMAGE_BYTES = 20 * 1024 * 1024
 MAX_TIKTOK_TITLE_CHARS = 90
 MAX_TIKTOK_DESC_CHARS = 4000
+MAX_TIKTOK_VIDEO_CAPTION_CHARS = 2200
 MAX_INSTAGRAM_CAPTION_CHARS = 2200
+
+
+class ZernioPublishError(RuntimeError):
+    """Raised when Zernio rejects or fails to publish a post for a platform."""
 
 
 def get_zernio_client(api_key=None):
@@ -225,27 +230,79 @@ def build_tiktok_photo_title(title_or_caption):
     return cleaned[:MAX_TIKTOK_TITLE_CHARS]
 
 
+def _extract_post_error_detail(result, post, failed_entries):
+    """Extract the most informative error detail from a failed Zernio post response."""
+    for entry in failed_entries:
+        for key in ("errorMessage", "error", "platformError"):
+            value = entry.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+            if value:
+                return str(value)
+        return str(entry)
+
+    for key in ("errorMessage", "error"):
+        value = post.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        if value:
+            return str(value)
+    return str(result)
+
+
 def _validate_post_response(result, target_platform, *, dry_run=False):
     if dry_run:
         if not result.get("canPublish", False):
-            raise RuntimeError(f"Zernio dry-run rejected {target_platform} post: {result}")
+            raise ZernioPublishError(f"Zernio dry-run rejected {target_platform} post: {result}")
         return result
 
     post = result.get("post") or {}
     post_id = post.get("_id") or post.get("id")
     if not post_id:
-        raise RuntimeError(f"Zernio create_post returned no post ID: {result}")
+        raise ZernioPublishError(f"Zernio create_post returned no post ID: {result}")
 
     platform_entries = [
         entry
         for entry in post.get("platforms", [])
         if str(entry.get("platform", "")).lower() == target_platform
     ]
-    failed_entries = [entry for entry in platform_entries if entry.get("status") == "failed"]
-    if post.get("status") == "failed" or failed_entries:
-        detail = failed_entries[0].get("error") if failed_entries else result
-        raise RuntimeError(f"Zernio {target_platform} post failed: {detail}")
+    failed_entries = [
+        entry for entry in platform_entries if entry.get("status") in ("failed", "cancelled")
+    ]
+    if post.get("status") in ("failed", "cancelled") or failed_entries:
+        detail = _extract_post_error_detail(result, post, failed_entries)
+        raise ZernioPublishError(f"Zernio {target_platform} post failed: {detail}")
     return post
+
+
+def _dispatch_tiktok_post(
+    zernio_client,
+    resolved_account_id,
+    *,
+    content,
+    media_items,
+    tiktok_settings,
+    mode_label,
+    dry_run=False,
+):
+    print(f"🚀 Dispatching TikTok {mode_label} via Zernio (account {resolved_account_id})...")
+    result = zernio_client.posts.create_post(
+        content=content,
+        media_items=media_items,
+        platforms=[{"platform": "tiktok", "accountId": resolved_account_id}],
+        publish_now=True,
+        dry_run=dry_run,
+        tiktok_settings=tiktok_settings,
+    )
+    validated = _validate_post_response(result, "tiktok", dry_run=dry_run)
+    if dry_run:
+        print(f"✅ Zernio dry-run passed for TikTok: {validated}")
+    else:
+        print(
+            f"🎉 TikTok {mode_label} submitted via Zernio "
+            f"(Post ID: {validated.get('_id')}, status: {validated.get('status')})"
+        )
+    return validated
 
 
 def post_carousel_to_tiktok(
@@ -291,24 +348,137 @@ def post_carousel_to_tiktok(
         tiktok_settings["auto_add_music"] = auto_add_music
 
     mode_label = "Creator Inbox draft" if draft else "direct photo carousel"
-    print(f"🚀 Dispatching TikTok {mode_label} via Zernio (account {resolved_account_id})...")
-    result = zernio_client.posts.create_post(
+    return _dispatch_tiktok_post(
+        zernio_client,
+        resolved_account_id,
         content=build_tiktok_photo_title(title or caption),
         media_items=[{"type": "image", "url": url} for url in image_urls],
-        platforms=[{"platform": "tiktok", "accountId": resolved_account_id}],
-        publish_now=True,
-        dry_run=dry_run,
         tiktok_settings=tiktok_settings,
+        mode_label=mode_label,
+        dry_run=dry_run,
     )
-    validated = _validate_post_response(result, "tiktok", dry_run=dry_run)
-    if dry_run:
-        print(f"✅ Zernio dry-run passed for TikTok: {validated}")
-    else:
-        print(
-            f"🎉 TikTok carousel submitted via Zernio "
-            f"(Post ID: {validated.get('_id')}, status: {validated.get('status')})"
+
+
+def post_video_to_tiktok(
+    video_path,
+    caption,
+    *,
+    api_key=None,
+    account_id=None,
+    privacy_level="PUBLIC_TO_EVERYONE",
+    allow_comment=True,
+    allow_duet=True,
+    allow_stitch=True,
+    video_cover_timestamp_ms=1000,
+    draft=False,
+    dry_run=False,
+    client=None,
+):
+    """Upload an MP4 video and publish (or draft) a TikTok video post via Zernio."""
+    if not video_path or not os.path.isfile(video_path):
+        raise FileNotFoundError(f"TikTok video file not found: {video_path}")
+
+    zernio_client = client or get_zernio_client(api_key)
+    resolved_account_id = resolve_account_id(zernio_client, "tiktok", account_id)
+
+    print("📡 Uploading TikTok MP4 video to Zernio media storage...")
+    video_url = upload_file_to_zernio(zernio_client, video_path, content_type="video/mp4")
+
+    tiktok_settings = {
+        "privacy_level": privacy_level,
+        "allow_comment": allow_comment,
+        "allow_duet": allow_duet,
+        "allow_stitch": allow_stitch,
+        "media_type": "video",
+        "video_cover_timestamp_ms": video_cover_timestamp_ms,
+        "content_preview_confirmed": True,
+        "express_consent_given": True,
+    }
+    if draft:
+        tiktok_settings["draft"] = True
+
+    mode_label = "Creator Inbox video draft" if draft else "direct video"
+    return _dispatch_tiktok_post(
+        zernio_client,
+        resolved_account_id,
+        content=(caption or "")[:MAX_TIKTOK_VIDEO_CAPTION_CHARS],
+        media_items=[{"type": "video", "url": video_url}],
+        tiktok_settings=tiktok_settings,
+        mode_label=mode_label,
+        dry_run=dry_run,
+    )
+
+
+def post_to_tiktok(
+    caption,
+    *,
+    carousel_dir=None,
+    video_path=None,
+    title=None,
+    media_type="carousel",
+    fallback_to_video=True,
+    api_key=None,
+    account_id=None,
+    privacy_level="PUBLIC_TO_EVERYONE",
+    allow_comment=True,
+    allow_duet=True,
+    allow_stitch=True,
+    auto_add_music=True,
+    music_id=None,
+    video_cover_timestamp_ms=1000,
+    draft=False,
+    dry_run=False,
+    client=None,
+):
+    """Publish a TikTok carousel (with optional MP4 fallback) or MP4 video via Zernio."""
+    resolved_media_type = (media_type or "carousel").strip().lower()
+    if resolved_media_type not in {"carousel", "video"}:
+        raise ValueError(f"Unsupported TikTok media_type: {media_type}")
+
+    def _publish_video():
+        return post_video_to_tiktok(
+            video_path,
+            caption,
+            api_key=api_key,
+            account_id=account_id,
+            privacy_level=privacy_level,
+            allow_comment=allow_comment,
+            allow_duet=allow_duet,
+            allow_stitch=allow_stitch,
+            video_cover_timestamp_ms=video_cover_timestamp_ms,
+            draft=draft,
+            dry_run=dry_run,
+            client=client,
         )
-    return validated
+
+    if resolved_media_type == "video":
+        if not video_path:
+            raise ValueError("TikTok video publishing requires `video_path`.")
+        return _publish_video()
+
+    if not carousel_dir:
+        raise ValueError("TikTok carousel publishing requires `carousel_dir`.")
+
+    try:
+        return post_carousel_to_tiktok(
+            carousel_dir,
+            caption,
+            title=title,
+            api_key=api_key,
+            account_id=account_id,
+            privacy_level=privacy_level,
+            allow_comment=allow_comment,
+            auto_add_music=auto_add_music,
+            music_id=music_id,
+            draft=draft,
+            dry_run=dry_run,
+            client=client,
+        )
+    except ZernioPublishError as exc:
+        if dry_run or not fallback_to_video or not video_path:
+            raise
+        print(f"⚠️ TikTok carousel failed ({exc}); falling back to TikTok video upload...")
+        return _publish_video()
 
 
 def post_to_instagram(
@@ -379,14 +549,19 @@ def main():
     parser.add_argument("--music-query", help="Optional filter for --list-music (name, artist, or genre)")
     parser.add_argument("--platform", choices=["tiktok", "instagram"], default="tiktok", help="Target platform")
     parser.add_argument("--carousel", help="Path to generated carousel directory")
-    parser.add_argument("--video", help="Path to generated MP4 video (Instagram Reel)")
+    parser.add_argument("--video", help="Path to generated MP4 video (Instagram Reel or TikTok video)")
     parser.add_argument("--title", help="Short TikTok photo title (<=90 chars)")
     parser.add_argument("--caption", help="Full post caption")
     parser.add_argument("--account-id", help="Explicit Zernio accountId")
     parser.add_argument("--api-key", help="Zernio API key (defaults to ZERNIO_API_KEY)")
     parser.add_argument("--music-id", help="TikTok Commercial Music ID (clip.id from --list-music)")
-    parser.add_argument("--draft", action="store_true", help="Send TikTok carousel as Creator Inbox draft")
+    parser.add_argument("--draft", action="store_true", help="Send TikTok post as Creator Inbox draft")
     parser.add_argument("--no-auto-music", action="store_true", help="Disable auto_add_music on TikTok carousel")
+    parser.add_argument(
+        "--fallback-to-video",
+        action="store_true",
+        help="When posting a TikTok carousel with --video, fall back to MP4 video if carousel fails",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Validate without publishing")
     args = parser.parse_args()
 
@@ -419,20 +594,41 @@ def main():
     )
 
     if args.platform == "tiktok":
-        if not args.carousel:
-            print("❌ Error: TikTok Zernio upload requires --carousel <dir>.")
+        if not args.carousel and not args.video:
+            print("❌ Error: TikTok Zernio upload requires --carousel <dir> or --video <mp4>.")
             sys.exit(1)
-        post_carousel_to_tiktok(
-            args.carousel,
-            caption,
-            title=args.title,
-            account_id=args.account_id or os.environ.get("ZERNIO_TIKTOK_ACCOUNT_ID"),
-            auto_add_music=not args.no_auto_music,
-            music_id=args.music_id or os.environ.get("ZERNIO_TIKTOK_MUSIC_ID"),
-            draft=args.draft,
-            dry_run=args.dry_run,
-            client=client,
-        )
+        if args.carousel and args.video and not args.fallback_to_video:
+            print(
+                "❌ Error: Pass either --carousel or --video for TikTok, "
+                "or add --fallback-to-video to use --video only as a carousel fallback."
+            )
+            sys.exit(1)
+
+        resolved_account_id = args.account_id or os.environ.get("ZERNIO_TIKTOK_ACCOUNT_ID")
+        if args.carousel:
+            post_to_tiktok(
+                caption,
+                carousel_dir=args.carousel,
+                video_path=args.video,
+                title=args.title,
+                media_type="carousel",
+                fallback_to_video=args.fallback_to_video,
+                account_id=resolved_account_id,
+                auto_add_music=not args.no_auto_music,
+                music_id=args.music_id or os.environ.get("ZERNIO_TIKTOK_MUSIC_ID"),
+                draft=args.draft,
+                dry_run=args.dry_run,
+                client=client,
+            )
+        else:
+            post_video_to_tiktok(
+                args.video,
+                caption,
+                account_id=resolved_account_id,
+                draft=args.draft,
+                dry_run=args.dry_run,
+                client=client,
+            )
         return
 
     post_to_instagram(

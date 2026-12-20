@@ -245,8 +245,8 @@ class ZernioUploaderTests(unittest.TestCase):
         self.assertEqual(len(tracks), 1)
         self.assertEqual(tracks[0]["id"], "clip-1")
 
-    def test_failed_platform_status_raises(self):
-        client = self.make_client(
+    def make_tiktok_client(self, create_result=None, presign_factory=None):
+        return self.make_client(
             accounts=[
                 SimpleNamespace(
                     field_id="tt-acc-1",
@@ -256,32 +256,185 @@ class ZernioUploaderTests(unittest.TestCase):
                     is_active=True,
                 )
             ],
-            create_result={
+            presign_factory=presign_factory,
+            create_result=create_result,
+        )
+
+    def test_failed_platform_status_raises_with_error_message(self):
+        for payload, expected_text in [
+            (
+                {
+                    "platform": "tiktok",
+                    "status": "failed",
+                    "errorMessage": "TikTok is currently rejecting public photo posts",
+                },
+                "TikTok is currently rejecting public photo posts",
+            ),
+            (
+                {
+                    "platform": "tiktok",
+                    "status": "failed",
+                    "error": "Moderation rejected",
+                },
+                "Moderation rejected",
+            ),
+            (
+                {
+                    "platform": "tiktok",
+                    "status": "cancelled",
+                },
+                "cancelled",
+            ),
+        ]:
+            client = self.make_tiktok_client(
+                create_result={
+                    "post": {
+                        "_id": "post-fail",
+                        "status": payload["status"],
+                        "platforms": [payload],
+                    }
+                }
+            )
+            with tempfile.TemporaryDirectory() as carousel_dir:
+                Image.new("RGB", (1080, 1920), "black").save(
+                    os.path.join(carousel_dir, "slide_1.png")
+                )
+                with patch.object(
+                    upload_to_zernio.requests, "put", return_value=Mock(status_code=200)
+                ):
+                    with self.assertRaises(upload_to_zernio.ZernioPublishError) as ctx:
+                        upload_to_zernio.post_carousel_to_tiktok(
+                            carousel_dir, "Caption", client=client
+                        )
+                    self.assertIn(expected_text, str(ctx.exception))
+                    self.assertNotIn(": None", str(ctx.exception))
+
+    def test_post_video_to_tiktok_uploads_mp4_and_sets_video_fields(self):
+        client = self.make_tiktok_client(
+            presign_factory=lambda filename, content_type, size=None: {
+                "uploadUrl": "https://r2.example/tiktok-video",
+                "publicUrl": f"https://media.zernio.com/{filename}",
+            }
+        )
+        caption = (
+            "Can you guess Movie #336 from 5 real Letterboxd reviews? 🍿 "
+            "Play daily free at guessthemovie.me\n\n#Letterboxd #GuessTheMovie"
+        )
+
+        with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
+            video.write(b"mp4-bytes")
+            video.flush()
+            with patch.object(
+                upload_to_zernio.requests, "put", return_value=Mock(status_code=200)
+            ):
+                post = upload_to_zernio.post_video_to_tiktok(
+                    video.name,
+                    caption,
+                    client=client,
+                )
+
+        self.assertEqual(post["_id"], "post-123")
+        kwargs = client.posts.create_post.call_args.kwargs
+        self.assertEqual(kwargs["content"], caption)
+        self.assertEqual(kwargs["media_items"][0]["type"], "video")
+        self.assertEqual(kwargs["platforms"], [{"platform": "tiktok", "accountId": "tt-acc-1"}])
+        settings = kwargs["tiktok_settings"]
+        self.assertEqual(settings["media_type"], "video")
+        self.assertEqual(settings["privacy_level"], "PUBLIC_TO_EVERYONE")
+        self.assertTrue(settings["allow_comment"])
+        self.assertTrue(settings["allow_duet"])
+        self.assertTrue(settings["allow_stitch"])
+        self.assertEqual(settings["video_cover_timestamp_ms"], 1000)
+        self.assertTrue(settings["content_preview_confirmed"])
+        self.assertTrue(settings["express_consent_given"])
+        self.assertNotIn("auto_add_music", settings)
+
+    def test_post_to_tiktok_falls_back_to_video_when_carousel_rejected(self):
+        client = self.make_tiktok_client(
+            presign_factory=lambda filename, content_type, size=None: {
+                "uploadUrl": f"https://r2.example/{filename}",
+                "publicUrl": f"https://media.zernio.com/{filename}",
+            }
+        )
+        client.posts.create_post.side_effect = [
+            {
                 "post": {
-                    "_id": "post-fail",
+                    "_id": "post-photo-fail",
                     "status": "failed",
                     "platforms": [
                         {
                             "platform": "tiktok",
                             "status": "failed",
-                            "error": "Moderation rejected",
+                            "errorMessage": "TikTok is currently rejecting public photo posts",
                         }
                     ],
                 }
             },
-        )
+            {
+                "post": {
+                    "_id": "post-video-ok",
+                    "status": "published",
+                    "platforms": [{"platform": "tiktok", "status": "published"}],
+                }
+            },
+        ]
 
-        with tempfile.TemporaryDirectory() as carousel_dir:
+        with (
+            tempfile.TemporaryDirectory() as carousel_dir,
+            tempfile.NamedTemporaryFile(suffix=".mp4") as video,
+        ):
             Image.new("RGB", (1080, 1920), "black").save(
                 os.path.join(carousel_dir, "slide_1.png")
             )
+            video.write(b"mp4-bytes")
+            video.flush()
             with patch.object(
                 upload_to_zernio.requests, "put", return_value=Mock(status_code=200)
             ):
-                with self.assertRaisesRegex(RuntimeError, "Moderation rejected"):
-                    upload_to_zernio.post_carousel_to_tiktok(
-                        carousel_dir, "Caption", client=client
+                post = upload_to_zernio.post_to_tiktok(
+                    "Caption",
+                    carousel_dir=carousel_dir,
+                    video_path=video.name,
+                    client=client,
+                )
+
+        self.assertEqual(post["_id"], "post-video-ok")
+        self.assertEqual(client.posts.create_post.call_count, 2)
+        self.assertEqual(
+            client.posts.create_post.call_args_list[0].kwargs["tiktok_settings"]["media_type"],
+            "photo",
+        )
+        self.assertEqual(
+            client.posts.create_post.call_args_list[1].kwargs["tiktok_settings"]["media_type"],
+            "video",
+        )
+
+    def test_post_to_tiktok_does_not_fallback_on_dry_run_or_disabled(self):
+        client = self.make_tiktok_client()
+        client.posts.create_post.return_value = {"dryRun": True, "canPublish": False}
+
+        with (
+            tempfile.TemporaryDirectory() as carousel_dir,
+            tempfile.NamedTemporaryFile(suffix=".mp4") as video,
+        ):
+            Image.new("RGB", (1080, 1920), "black").save(
+                os.path.join(carousel_dir, "slide_1.png")
+            )
+            video.write(b"mp4-bytes")
+            video.flush()
+            with patch.object(
+                upload_to_zernio.requests, "put", return_value=Mock(status_code=200)
+            ):
+                with self.assertRaises(upload_to_zernio.ZernioPublishError):
+                    upload_to_zernio.post_to_tiktok(
+                        "Caption",
+                        carousel_dir=carousel_dir,
+                        video_path=video.name,
+                        dry_run=True,
+                        client=client,
                     )
+
+        self.assertEqual(client.posts.create_post.call_count, 1)
 
     def test_post_to_instagram_uploads_reel_mp4(self):
         client = self.make_client(
@@ -366,24 +519,22 @@ class ZernioUploaderTests(unittest.TestCase):
         self.assertTrue(preview["canPublish"])
         client.posts.create_post.assert_not_called()
 
-    def test_daily_pipeline_routes_tiktok_to_zernio(self):
+    def _run_daily_pipeline_with_mock_zernio(self, mock_zernio, env_overrides=None, **kwargs):
         scripts_dir = os.path.abspath(
             os.path.join(os.path.dirname(__file__), "..", "scripts")
         )
+        env = {
+            "TIKTOK_PUBLISH_MODE": "zernio",
+            "ZERNIO_API_KEY": "test-key",
+            "ZERNIO_TIKTOK_DRAFT": "false",
+        }
+        if env_overrides:
+            env.update(env_overrides)
         with patch.object(sys, "path", [scripts_dir] + sys.path):
             import daily_pipeline
 
-            mock_zernio = Mock()
             with (
-                patch.dict(
-                    os.environ,
-                    {
-                        "TIKTOK_PUBLISH_MODE": "zernio",
-                        "ZERNIO_API_KEY": "test-key",
-                        "ZERNIO_TIKTOK_DRAFT": "false",
-                    },
-                    clear=False,
-                ),
+                patch.dict(os.environ, env, clear=False),
                 patch.dict(sys.modules, {"upload_to_zernio": mock_zernio}),
                 patch.object(
                     daily_pipeline,
@@ -392,24 +543,82 @@ class ZernioUploaderTests(unittest.TestCase):
                 ),
                 patch.object(
                     daily_pipeline,
+                    "generate_video_for_date",
+                    return_value="/tmp/video.mp4",
+                ),
+                patch.object(
+                    daily_pipeline,
                     "generate_comments_for_date",
                     return_value=("Movie", "2026", []),
                 ),
             ):
-                succeeded = daily_pipeline.run_pipeline(
+                return daily_pipeline.run_pipeline(
                     date_str="2026-12-08",
-                    make_carousel=True,
-                    make_video=False,
                     upload_youtube=False,
                     upload_tiktok=True,
                     upload_instagram=False,
+                    **kwargs,
                 )
+
+    def test_daily_pipeline_routes_tiktok_to_zernio(self):
+        mock_zernio = Mock()
+        succeeded = self._run_daily_pipeline_with_mock_zernio(
+            mock_zernio,
+            make_carousel=True,
+            make_video=False,
+        )
 
         self.assertTrue(succeeded)
         mock_zernio.post_carousel_to_tiktok.assert_called_once()
         call_kwargs = mock_zernio.post_carousel_to_tiktok.call_args.kwargs
         self.assertTrue(call_kwargs["auto_add_music"])
         self.assertFalse(call_kwargs["draft"])
+
+    def test_daily_pipeline_falls_back_to_tiktok_video_on_carousel_publish_error(self):
+        mock_zernio = Mock()
+        mock_zernio.ZernioPublishError = upload_to_zernio.ZernioPublishError
+        mock_zernio.post_carousel_to_tiktok.side_effect = upload_to_zernio.ZernioPublishError(
+            "Zernio tiktok post failed: TikTok is currently rejecting public photo posts"
+        )
+
+        succeeded = self._run_daily_pipeline_with_mock_zernio(
+            mock_zernio,
+            make_carousel=True,
+            make_video=True,
+        )
+
+        self.assertTrue(succeeded)
+        mock_zernio.post_carousel_to_tiktok.assert_called_once()
+        mock_zernio.post_video_to_tiktok.assert_called_once()
+        self.assertEqual(mock_zernio.post_video_to_tiktok.call_args.args[0], "/tmp/video.mp4")
+
+    def test_daily_pipeline_respects_zernio_tiktok_media_type_video_and_no_fallback(self):
+        mock_zernio = Mock()
+        mock_zernio.ZernioPublishError = upload_to_zernio.ZernioPublishError
+
+        succeeded = self._run_daily_pipeline_with_mock_zernio(
+            mock_zernio,
+            env_overrides={"ZERNIO_TIKTOK_MEDIA_TYPE": "video"},
+            make_carousel=False,
+            make_video=True,
+        )
+        self.assertTrue(succeeded)
+        mock_zernio.post_carousel_to_tiktok.assert_not_called()
+        mock_zernio.post_video_to_tiktok.assert_called_once()
+
+        mock_zernio_fail = Mock()
+        mock_zernio_fail.ZernioPublishError = upload_to_zernio.ZernioPublishError
+        mock_zernio_fail.post_carousel_to_tiktok.side_effect = upload_to_zernio.ZernioPublishError(
+            "Zernio tiktok post failed: outage"
+        )
+        failed = self._run_daily_pipeline_with_mock_zernio(
+            mock_zernio_fail,
+            env_overrides={"ZERNIO_TIKTOK_VIDEO_FALLBACK": "false"},
+            make_carousel=True,
+            make_video=True,
+        )
+        self.assertFalse(failed)
+        mock_zernio_fail.post_video_to_tiktok.assert_not_called()
 
 
 if __name__ == "__main__":

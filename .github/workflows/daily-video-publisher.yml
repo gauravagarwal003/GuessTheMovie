@@ -41,6 +41,15 @@ on:
           - instagram
           - tiktok
           - youtube
+      tiktok_media_type:
+        description: 'TikTok media format (for Zernio)'
+        required: false
+        type: choice
+        default: default
+        options:
+          - default
+          - carousel
+          - video
       buffer_action:
         description: 'Buffer post action (for inspection or canceling a pending post)'
         required: false
@@ -115,6 +124,9 @@ jobs:
           ZERNIO_INSTAGRAM_ACCOUNT_ID: ${{ vars.ZERNIO_INSTAGRAM_ACCOUNT_ID }}
           ZERNIO_TIKTOK_DRAFT: ${{ vars.ZERNIO_TIKTOK_DRAFT || 'false' }}
           ZERNIO_TIKTOK_MUSIC_ID: ${{ vars.ZERNIO_TIKTOK_MUSIC_ID }}
+          ZERNIO_TIKTOK_MEDIA_TYPE: ${{ vars.ZERNIO_TIKTOK_MEDIA_TYPE || 'carousel' }}
+          ZERNIO_TIKTOK_VIDEO_FALLBACK: ${{ vars.ZERNIO_TIKTOK_VIDEO_FALLBACK || 'true' }}
+          TIKTOK_MEDIA_TYPE_INPUT: ${{ github.event.inputs.tiktok_media_type }}
           TIKTOK_PUBLISH_MODE: ${{ vars.TIKTOK_PUBLISH_MODE || 'disabled' }}
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
@@ -211,6 +223,10 @@ jobs:
           fi
           if [ "$PLATFORM_INSTAGRAM" = "true" ] && [ "$INSTAGRAM_PUBLISH_MODE" != "disabled" ]; then
             FLAGS+=(--instagram)
+          fi
+
+          if [ -n "$TIKTOK_MEDIA_TYPE_INPUT" ] && [ "$TIKTOK_MEDIA_TYPE_INPUT" != "default" ]; then
+            export ZERNIO_TIKTOK_MEDIA_TYPE="$TIKTOK_MEDIA_TYPE_INPUT"
           fi
 
           python scripts/daily_pipeline.py "${TARGET_ARGS[@]}" "${FLAGS[@]}"

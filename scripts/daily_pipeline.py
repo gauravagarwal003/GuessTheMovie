@@ -35,11 +35,20 @@ else:
 
 
 def run_pipeline(date_str=None, make_carousel=True, make_video=True, 
-                 upload_youtube=False, upload_tiktok=False, upload_instagram=False):
+                 upload_youtube=False, upload_tiktok=False, upload_instagram=False,
+                 tiktok_media_type=None, tiktok_video_fallback=None):
     tiktok_mode = os.environ.get("TIKTOK_PUBLISH_MODE", "disabled").strip().lower()
     instagram_mode = os.environ.get("INSTAGRAM_PUBLISH_MODE", "disabled").strip().lower()
+    resolved_tiktok_media_type = (
+        tiktok_media_type or os.environ.get("ZERNIO_TIKTOK_MEDIA_TYPE") or "carousel"
+    ).strip().lower()
+    if tiktok_video_fallback is None:
+        raw_fallback = os.environ.get("ZERNIO_TIKTOK_VIDEO_FALLBACK", "true").strip().lower()
+        tiktok_video_fallback = raw_fallback not in {"0", "false", "no", "off"}
     if upload_tiktok and tiktok_mode not in {"disabled", "buffer", "inbox_upload", "zernio"}:
         raise ValueError(f"Unsupported TIKTOK_PUBLISH_MODE: {tiktok_mode}")
+    if upload_tiktok and tiktok_mode == "zernio" and resolved_tiktok_media_type not in {"carousel", "video"}:
+        raise ValueError(f"Unsupported ZERNIO_TIKTOK_MEDIA_TYPE: {resolved_tiktok_media_type}")
     if upload_instagram and instagram_mode not in {"disabled", "buffer", "meta_audio", "zernio"}:
         raise ValueError(f"Unsupported INSTAGRAM_PUBLISH_MODE: {instagram_mode}")
 
@@ -119,18 +128,22 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
             r2_media_store = R2MediaStore.from_environment()
         return r2_media_store
 
-    # 5. Send the photo carousel to TikTok's inbox so audio can be added in TikTok.
+    # 5. Send the photo carousel (or video / fallback video) to TikTok.
     if upload_tiktok:
         if tiktok_mode == "disabled":
             print("\n⏭️ TikTok publishing is disabled (TIKTOK_PUBLISH_MODE=disabled).")
         else:
-            print(f"\n▶️ Step 4: Sending TikTok carousel ({tiktok_mode})...")
+            step_label = (
+                "TikTok video"
+                if tiktok_mode == "zernio" and resolved_tiktok_media_type == "video"
+                else "TikTok carousel"
+            )
+            print(f"\n▶️ Step 4: Sending {step_label} ({tiktok_mode})...")
             try:
-                import upload_to_tiktok
-                if not carousel_dir:
-                    raise RuntimeError("TikTok Photo Mode requires the generated carousel.")
-
                 if tiktok_mode == "inbox_upload":
+                    import upload_to_tiktok
+                    if not carousel_dir:
+                        raise RuntimeError("TikTok Photo Mode requires the generated carousel.")
                     client_key = os.environ.get("TIKTOK_CLIENT_KEY")
                     client_secret = os.environ.get("TIKTOK_CLIENT_SECRET")
                     if not client_key or not client_secret:
@@ -192,17 +205,54 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
 
                     tiktok_draft = os.environ.get("ZERNIO_TIKTOK_DRAFT", "").strip().lower() == "true"
                     tiktok_music_id = os.environ.get("ZERNIO_TIKTOK_MUSIC_ID", "").strip() or None
+                    tiktok_account_id = os.environ.get("ZERNIO_TIKTOK_ACCOUNT_ID")
                     tiktok_title = f"Can you guess {movie_num} from Letterboxd reviews?"
-                    upload_to_zernio.post_carousel_to_tiktok(
-                        carousel_dir,
-                        social_caption,
-                        title=tiktok_title,
-                        account_id=os.environ.get("ZERNIO_TIKTOK_ACCOUNT_ID"),
-                        auto_add_music=not tiktok_draft and not tiktok_music_id,
-                        music_id=tiktok_music_id,
-                        draft=tiktok_draft,
-                    )
+                    if resolved_tiktok_media_type == "video":
+                        if not video_path:
+                            raise RuntimeError("TikTok video publishing requires the generated video.")
+                        upload_to_zernio.post_video_to_tiktok(
+                            video_path,
+                            social_caption,
+                            account_id=tiktok_account_id,
+                            draft=tiktok_draft,
+                        )
+                    else:
+                        if not carousel_dir:
+                            raise RuntimeError("TikTok Photo Mode requires the generated carousel.")
+                        try:
+                            upload_to_zernio.post_carousel_to_tiktok(
+                                carousel_dir,
+                                social_caption,
+                                title=tiktok_title,
+                                account_id=tiktok_account_id,
+                                auto_add_music=not tiktok_draft and not tiktok_music_id,
+                                music_id=tiktok_music_id,
+                                draft=tiktok_draft,
+                            )
+                        except Exception as carousel_exc:
+                            publish_error_cls = getattr(upload_to_zernio, "ZernioPublishError", None)
+                            if not isinstance(publish_error_cls, type):
+                                publish_error_cls = RuntimeError
+                            if (
+                                tiktok_video_fallback
+                                and video_path
+                                and isinstance(carousel_exc, publish_error_cls)
+                            ):
+                                print(
+                                    f"⚠️ TikTok carousel failed ({carousel_exc}); "
+                                    "falling back to TikTok video upload..."
+                                )
+                                upload_to_zernio.post_video_to_tiktok(
+                                    video_path,
+                                    social_caption,
+                                    account_id=tiktok_account_id,
+                                    draft=tiktok_draft,
+                                )
+                            else:
+                                raise
                 elif tiktok_mode == "buffer":
+                    if not carousel_dir:
+                        raise RuntimeError("TikTok Photo Mode requires the generated carousel.")
                     if buffer_api_key and buffer_channels:
                         import upload_to_buffer
                         created = upload_to_buffer.post_carousel_to_buffer(
@@ -222,7 +272,7 @@ def run_pipeline(date_str=None, make_carousel=True, make_video=True,
                             "BUFFER_CHANNEL_IDS."
                         )
             except Exception as e:
-                print(f"⚠️ TikTok carousel dispatch error: {e}")
+                print(f"⚠️ {step_label} dispatch error: {e}")
                 social_dispatch_errors.append(f"TikTok: {e}")
 
     # 6. Send the generated video to Instagram as a Reel with a trending audio asset.
@@ -355,6 +405,16 @@ def main():
     parser.add_argument("--carousel-only", action="store_true", help="Generate only Photo Carousel")
     parser.add_argument("--youtube", action="store_true", help="Upload to YouTube Shorts")
     parser.add_argument("--tiktok", action="store_true", help="Dispatch/upload to TikTok")
+    parser.add_argument(
+        "--tiktok-media-type",
+        choices=["carousel", "video"],
+        help="TikTok media format when using Zernio (defaults to ZERNIO_TIKTOK_MEDIA_TYPE or carousel)",
+    )
+    parser.add_argument(
+        "--no-tiktok-video-fallback",
+        action="store_true",
+        help="Do not fall back to TikTok MP4 video if Zernio carousel publishing fails",
+    )
     parser.add_argument("--instagram", action="store_true", help="Dispatch/upload to Instagram")
     parser.add_argument("--all", action="store_true", help="Render video + carousel and dispatch to YouTube, TikTok, and Instagram")
     args = parser.parse_args()
@@ -371,7 +431,9 @@ def main():
         make_video=make_vid,
         upload_youtube=upload_yt,
         upload_tiktok=upload_tt,
-        upload_instagram=upload_ig
+        upload_instagram=upload_ig,
+        tiktok_media_type=args.tiktok_media_type,
+        tiktok_video_fallback=False if args.no_tiktok_video_fallback else None,
     )
     if not succeeded:
         sys.exit(1)
