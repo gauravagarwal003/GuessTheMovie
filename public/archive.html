@@ -67,19 +67,19 @@
                     <span class="today-button-text header-short">Today</span>
                 </button>
 
-                <button id="archiveButton" class="header-nav active-header-nav" onclick="location.href='/calendar'">
+                <button id="archiveButton" class="header-nav active-header-nav" onclick="location.href='/calendar.html'">
                     <i class="fa-solid fa-box-archive icon" id="archiveIcon"></i>
                     <span class="archive-button-text header-full">Past Movies</span>
                     <span class="archive-button-text header-short">Archive</span>
                 </button>
 
-                <button id="historyStatsButton" class="header-nav" onclick="location.href='/history'">
+                <button id="historyStatsButton" class="header-nav" onclick="location.href='/history.html'">
                     <i class="fa-solid fa-clock-rotate-left icon" id="historyIcon"></i>
                     <span class="history-button-text header-full">Stats & History</span>
                     <span class="history-button-text header-short">History</span>
                 </button>
 
-                <button id="aboutButton" class="header-nav" onclick="location.href='/about'">
+                <button id="aboutButton" class="header-nav" onclick="location.href='/about.html'">
                     <i class="fa-solid fa-address-card icon" id="aboutIcon"></i>
                     <span class="about-button-text header-full">About & Policies</span>
                     <span class="about-button-text header-short">About Me</span>
@@ -179,23 +179,38 @@
 
             <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
 
+            <section class="editorial-section" aria-label="Archive Game Guide">
+                <h2>Playing an Archive Challenge</h2>
+                <p>You are playing a past daily puzzle from the <strong>Guess The Movie</strong> archive. Every archive game follows the same five-guess format as today's challenge, featuring five curated audience reviews.</p>
+                <ul>
+                    <li><strong>Unlock More Clues:</strong> Submit a film title from the search dropdown or press <strong>Submit</strong> with an empty box to skip and inspect the next review.</li>
+                    <li><strong>Saved Progress:</strong> Unfinished archive games stay saved in your browser so you can resume anytime and count completed puzzles toward your <a href="/history.html">Stats &amp; History</a>.</li>
+                    <li><strong>Keep Exploring:</strong> Pick another date from the <a href="/calendar.html">Past Movies calendar</a> or return to <a href="/">Today's Movie</a>.</li>
+                </ul>
+            </section>
+
         </div>
         <footer id="footer">
             <div class="footer-item-container">
-                <a href="https://buymeacoffee.com/gprojects" target="_blank" class="footer-item" id="supportItem">
+                <a href="https://buymeacoffee.com/gprojects" target="_blank" rel="noopener noreferrer" class="footer-item" id="supportItem">
                     <i class="fa-solid fa-mug-hot icon" id="supportIcon"></i>
                     <span id="supportLabel" class="footer-full">Support Me</span>
-                    <span id="supportLabel" class="footer-short">Support</span>
+                    <span class="footer-short">Support</span>
                 </a>
-                <a href="https://letterboxd.com/gaurava/" target="_blank" class="footer-item" id="profileItem">
+                <a href="https://letterboxd.com/gaurava/" target="_blank" rel="noopener noreferrer" class="footer-item" id="profileItem">
                     <img src="/images/LBColorLogo.png" alt="My Letterboxd Profile" id="profileIcon" class="footer-image" />
                     <span id="profileLabel" class="footer-full">My Profile</span>
-                    <span id="profileLabel" class="footer-short">My LB</span>
+                    <span class="footer-short">My LB</span>
                 </a>
                 <a href="/about.html" class="footer-item" id="contactItem">
                     <i class="fa-solid fa-paper-plane icon" id="contactIcon"></i>
                     <span id="contactLabel" class="footer-full">Contact Me</span>
-                    <span id="contactLabel" class="footer-short">Contact</span>
+                    <span class="footer-short">Contact</span>
+                </a>
+                <a href="/about.html#policies" class="footer-item" id="privacyItem">
+                    <i class="fa-solid fa-shield-halved icon" id="privacyIcon"></i>
+                    <span id="privacyLabel" class="footer-full">Privacy &amp; Terms</span>
+                    <span class="footer-short">Privacy</span>
                 </a>
             </div>
         </footer>

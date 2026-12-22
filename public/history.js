@@ -200,7 +200,16 @@ function displayHistoryAndStats() {
     if (!container) return;
     
     if (!gameHistory.length) {
-        container.innerHTML += `<p>You have not played any games yet!</p>`;
+        container.innerHTML += `
+            <div class="empty-history-card">
+                <h2>No Games Played Yet</h2>
+                <p>You have not played any games on this browser yet. Once you complete or start a puzzle, your win rate, average guesses, guess distribution chart, and movie-by-movie guess history will appear here.</p>
+                <div class="empty-history-actions">
+                    <a href="/" class="empty-history-btn primary"><i class="fa-solid fa-play icon"></i> Play Today's Movie</a>
+                    <a href="/calendar.html" class="empty-history-btn secondary"><i class="fa-solid fa-box-archive icon"></i> Browse Past Movies</a>
+                </div>
+            </div>
+        `;
         return;
     }
 

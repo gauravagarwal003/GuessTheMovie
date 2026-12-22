@@ -12,7 +12,7 @@
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4183465396944678"
         crossorigin="anonymous"></script>
 
-    <link rel="canonical" href="https://guessthemovie.me/archive">
+    <link rel="canonical" href="https://guessthemovie.me/calendar.html">
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -68,19 +68,19 @@
                     <span class="today-button-text header-short">Today</span>
                 </button>
 
-                <button id="archiveButton" class="header-nav active-header-nav" onclick="location.href='/calendar'">
+                <button id="archiveButton" class="header-nav active-header-nav" onclick="location.href='/calendar.html'">
                     <i class="fa-solid fa-box-archive icon" id="archiveIcon"></i>
                     <span class="archive-button-text header-full">Past Movies</span>
                     <span class="archive-button-text header-short">Archive</span>
                 </button>
 
-                <button id="historyStatsButton" class="header-nav" onclick="location.href='/history'">
+                <button id="historyStatsButton" class="header-nav" onclick="location.href='/history.html'">
                     <i class="fa-solid fa-clock-rotate-left icon" id="historyIcon"></i>
                     <span class="history-button-text header-full">Stats & History</span>
                     <span class="history-button-text header-short">History</span>
                 </button>
 
-                <button id="aboutButton" class="header-nav" onclick="location.href='/about'">
+                <button id="aboutButton" class="header-nav" onclick="location.href='/about.html'">
                     <i class="fa-solid fa-address-card icon" id="aboutIcon"></i>
                     <span class="about-button-text header-full">About & Policies</span>
                     <span class="about-button-text header-short">About Me</span>
@@ -139,38 +139,45 @@
 
 
 
-            <!-- Affiliate offers (static) -->
-            <div id="affiliate-offers" aria-hidden="true">
-                <div class="affiliate-inner">
-                    <div class="where-heading">Where to watch</div>
-                    <div class="where-links">
-                        <a class="where-link" href="https://www.amazon.com/" target="_blank" rel="noopener noreferrer">
-                            <i class="fa-brands fa-amazon icon" aria-hidden="true"></i>
-                            <span>Amazon / Prime Video</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
+            <section class="editorial-section" aria-label="Archive Calendar Guide">
+                <h2>Past Movies Calendar Guide</h2>
+                <p>Use the calendar above to browse every previous daily puzzle in <strong>Guess The Movie</strong>. Navigate month by month, jump directly to neighboring game dates, or click <strong>Play Random Past Movie</strong> to launch a puzzle you haven't tried yet.</p>
+
+                <h3>Calendar Color Legend</h3>
+                <ul class="editorial-legend">
+                    <li><span class="legend-swatch available"></span><span><strong>White:</strong> Playable movie (not started)</span></li>
+                    <li><span class="legend-swatch incomplete"></span><span><strong>Yellow:</strong> Unfinished game in progress</span></li>
+                    <li><span class="legend-swatch won"></span><span><strong>Green:</strong> Puzzle won</span></li>
+                    <li><span class="legend-swatch lost"></span><span><strong>Red:</strong> Puzzle missed after 5 guesses</span></li>
+                    <li><span class="legend-swatch empty"></span><span><strong>Gray:</strong> No movie scheduled on this date</span></li>
+                </ul>
+                <p>All archive completions are saved locally in your browser and reflected in your <a href="/history.html">Stats &amp; History</a>. Ready for today's challenge? Play <a href="/">Today's Movie</a> or review <a href="/about.html">About &amp; Policies</a>.</p>
+            </section>
 
             <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
         </div>
 
         <footer id="footer">
             <div class="footer-item-container">
-                <a href="https://buymeacoffee.com/gprojects" target="_blank" class="footer-item" id="supportItem">
+                <a href="https://buymeacoffee.com/gprojects" target="_blank" rel="noopener noreferrer" class="footer-item" id="supportItem">
                     <i class="fa-solid fa-mug-hot icon" id="supportIcon"></i>
                     <span id="supportLabel" class="footer-full">Support Me</span>
-                    <span id="supportLabel" class="footer-short">Support</span>
+                    <span class="footer-short">Support</span>
                 </a>
-                <a href="https://letterboxd.com/gaurava/" target="_blank" class="footer-item" id="profileItem">
+                <a href="https://letterboxd.com/gaurava/" target="_blank" rel="noopener noreferrer" class="footer-item" id="profileItem">
                     <img src="/images/LBColorLogo.png" alt="My Letterboxd Profile" id="profileIcon" class="footer-image" />
                     <span id="profileLabel" class="footer-full">My Profile</span>
-                    <span id="profileLabel" class="footer-short">My LB</span>
+                    <span class="footer-short">My LB</span>
                 </a>
                 <a href="/about.html" class="footer-item" id="contactItem">
                     <i class="fa-solid fa-paper-plane icon" id="contactIcon"></i>
                     <span id="contactLabel" class="footer-full">Contact Me</span>
-                    <span id="contactLabel" class="footer-short">Contact</span>
+                    <span class="footer-short">Contact</span>
+                </a>
+                <a href="/about.html#policies" class="footer-item" id="privacyItem">
+                    <i class="fa-solid fa-shield-halved icon" id="privacyIcon"></i>
+                    <span id="privacyLabel" class="footer-full">Privacy &amp; Terms</span>
+                    <span class="footer-short">Privacy</span>
                 </a>
             </div>
         </footer>

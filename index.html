@@ -87,19 +87,19 @@
                     <span class="today-button-text header-short">Today</span>
                 </button>
 
-                <button id="archiveButton" class="header-nav" onclick="location.href='/calendar'">
+                <button id="archiveButton" class="header-nav" onclick="location.href='/calendar.html'">
                     <i class="fa-solid fa-box-archive icon" id="archiveIcon"></i>
                     <span class="archive-button-text header-full">Past Movies</span>
                     <span class="archive-button-text header-short">Archive</span>
                 </button>
 
-                <button id="historyStatsButton" class="header-nav" onclick="location.href='/history'">
+                <button id="historyStatsButton" class="header-nav" onclick="location.href='/history.html'">
                     <i class="fa-solid fa-clock-rotate-left icon" id="historyIcon"></i>
                     <span class="history-button-text header-full">Stats & History</span>
                     <span class="history-button-text header-short">History</span>
                 </button>
 
-                <button id="aboutButton" class="header-nav" onclick="location.href='/about'">
+                <button id="aboutButton" class="header-nav" onclick="location.href='/about.html'">
                     <i class="fa-solid fa-address-card icon" id="aboutIcon"></i>
                     <span class="about-button-text header-full">About & Policies</span>
                     <span class="about-button-text header-short">About Me</span>
@@ -211,23 +211,46 @@
 
             <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
 
+            <section class="editorial-section" aria-label="Game Guide and FAQ">
+                <h2>About Guess The Movie</h2>
+                <p><strong>Guess The Movie</strong> is a free daily cinema trivia game built for film fans. Each day at 12:00 AM EST, a new mystery film is featured alongside five handpicked community reviews from Letterboxd—no AI-generated hints. Your goal is to identify the featured movie in five guesses or fewer.</p>
+
+                <h3>How to Play</h3>
+                <ul>
+                    <li><strong>Read Review 1:</strong> Start with the first review card, including the reviewer's star rating, heart status, likes, and comment count as subtle context clues.</li>
+                    <li><strong>Search or Skip:</strong> Begin typing any film title in the search bar and select from the matching list, or press <strong>Submit</strong> with an empty box to skip and reveal the next clue.</li>
+                    <li><strong>Unlock Up to 5 Reviews:</strong> Each incorrect guess or skip unlocks an additional review clue. Use the numbered review buttons above the search bar to flip back through unlocked clues.</li>
+                    <li><strong>Share &amp; Track Progress:</strong> Once you win or use all five guesses, share your spoiler-free emoji grid and explore your stats in <a href="/history.html">Stats &amp; History</a>.</li>
+                </ul>
+
+                <h3>Frequently Asked Questions</h3>
+                <p><strong>Can I play previous days' puzzles?</strong><br>Yes. Visit the <a href="/calendar.html">Past Movies archive</a> to browse every past challenge by calendar date or jump into a random unplayed movie.</p>
+                <p><strong>Do I need an account to save my stats?</strong><br>No sign-up is required. Your win rate, guess distribution, and completed puzzles are saved automatically in your browser's local storage on the device you play on.</p>
+                <p><strong>How are the reviews chosen?</strong><br>Every puzzle is curated by hand to mix memorable one-liners, tone clues, and subtle plot hints without giving away the title immediately. Questions or film suggestions? Check out <a href="/about.html">About &amp; Policies</a>.</p>
+            </section>
+
         </div>
         <footer id="footer">
             <div class="footer-item-container">
-                <a href="https://buymeacoffee.com/gprojects" target="_blank" class="footer-item" id="supportItem">
+                <a href="https://buymeacoffee.com/gprojects" target="_blank" rel="noopener noreferrer" class="footer-item" id="supportItem">
                     <i class="fa-solid fa-mug-hot icon" id="supportIcon"></i>
                     <span id="supportLabel" class="footer-full">Support Me</span>
-                    <span id="supportLabel" class="footer-short">Support</span>
+                    <span class="footer-short">Support</span>
                 </a>
-                <a href="https://letterboxd.com/gaurava/" target="_blank" class="footer-item" id="profileItem">
+                <a href="https://letterboxd.com/gaurava/" target="_blank" rel="noopener noreferrer" class="footer-item" id="profileItem">
                     <img src="/images/LBColorLogo.png" alt="My Letterboxd Profile" id="profileIcon" class="footer-image" />
                     <span id="profileLabel" class="footer-full">My Profile</span>
-                    <span id="profileLabel" class="footer-short">My LB</span>
+                    <span class="footer-short">My LB</span>
                 </a>
                 <a href="/about.html" class="footer-item" id="contactItem">
                     <i class="fa-solid fa-paper-plane icon" id="contactIcon"></i>
                     <span id="contactLabel" class="footer-full">Contact Me</span>
-                    <span id="contactLabel" class="footer-short">Contact</span>
+                    <span class="footer-short">Contact</span>
+                </a>
+                <a href="/about.html#policies" class="footer-item" id="privacyItem">
+                    <i class="fa-solid fa-shield-halved icon" id="privacyIcon"></i>
+                    <span id="privacyLabel" class="footer-full">Privacy &amp; Terms</span>
+                    <span class="footer-short">Privacy</span>
                 </a>
             </div>
         </footer>
