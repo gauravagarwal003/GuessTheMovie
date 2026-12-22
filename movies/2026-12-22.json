@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-22",
+  "movieID": "twisters",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "4",
+      "date": "July 17, 2024",
+      "username": "nolan",
+      "numLikes": "5888",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/2/0/4/7/8/2/shard/avtr-0-80-0-80-crop.jpg?v=80951f8311",
+      "liked": true,
+      "collapsed": false,
+      "text": " <p>this is what cybertruck drivers think they can do</p> ",
+      "link": "https://letterboxd.com/nolanscheetz/film/twisters/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "August 12, 2024",
+      "username": "sam",
+      "numLikes": "8179",
+      "rating": "",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/9/1/4/6/6/9/shard/avtr-0-80-0-80-crop.jpg?v=9e7c414b2f",
+      "liked": true,
+      "collapsed": false,
+      "text": " <p>cowboy hat stays ON</p> ",
+      "link": "https://letterboxd.com/scarletsvision/film/twisters/2/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "12",
+      "date": "July 17, 2024",
+      "username": "Robert Daniels",
+      "numLikes": "763",
+      "rating": "3.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/twitter/6/0/4/7/8/6/shard/http___pbs.twimg.com_profile_images_1152989806567337984_te3oNViu-0-80-0-80-crop.jpg?v=b5a65342dd",
+      "liked": false,
+      "collapsed": false,
+      "text": " <p>It’s amazing how well this works, considering Daisy Edgar-Jones has the charisma of driftwood.</p> ",
+      "link": "https://letterboxd.com/812filmreviews/film/twisters/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "30",
+      "date": "July 15, 2024",
+      "username": "David Sims",
+      "numLikes": "17574",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/twitter/3/2/9/2/1/shard/http___pbs.twimg.com_profile_images_528305771478802433_6iLOt6hB-0-80-0-80-crop.jpg?v=695e427d2c",
+      "liked": false,
+      "collapsed": false,
+      "text": " <p>hi i’m glen powell welcome to weather jackass</p> ",
+      "link": "https://letterboxd.com/davidlsims/film/twisters/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "50",
+      "date": "July 16, 2024",
+      "username": "corey👻",
+      "numLikes": "36288",
+      "rating": "5.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/2/6/6/2/1/2/shard/avtr-0-80-0-80-crop.jpg?v=c372b7f9ae",
+      "liked": true,
+      "collapsed": false,
+      "text": " <p>guys will say they know a spot and then drive you into a tornado</p> ",
+      "link": "https://letterboxd.com/corsawthetvglow/film/twisters/2/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B0d5ojMpQ",
+    "prime-video": "https://link.amazon/A015AbvO6"
+  }
+}
