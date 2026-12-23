@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-23",
+  "movieID": "looper",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "0",
+      "date": "September 27, 2023",
+      "username": "Alex Stark",
+      "numLikes": "67",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/5/8/2/0/0/2/2/shard/avtr-0-80-0-80-crop.jpg?v=cb884ea224",
+      "liked": true,
+      "collapsed": false,
+      "text": " <p>Would y’all kill yourselves for 8 gold ingots ⁉️⁉️⁉️</p> ",
+      "link": "https://letterboxd.com/alexdashepherd/film/looper/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "0",
+      "date": "February 22, 2018",
+      "username": "Ellie ✨",
+      "numLikes": "684",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/3/0/8/9/5/5/shard/avtr-0-80-0-80-crop.jpg?v=7d37ac9450",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>just because you<i> can</i> put distracting nose prosthetics on someone doesn't necessarily mean you <i>should</i></p>\n",
+      "link": "https://letterboxd.com/davidfinchher/film/looper/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "3",
+      "date": "July 5, 2020",
+      "username": "cait",
+      "numLikes": "3909",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/1/9/2/6/2/1/shard/avtr-0-80-0-80-crop.jpg?v=6860d8bf16",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>cant believe rian johnson created a whole sci-fi universe in response to the ‘would you kill baby hitler’ question</p>\n",
+      "link": "https://letterboxd.com/amundsens/film/looper/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "2",
+      "date": "June 19, 2019",
+      "username": "adambolt",
+      "numLikes": "607",
+      "rating": "3.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/4/6/6/3/7/7/shard/avtr-0-80-0-80-crop.jpg?v=6d2d5edf03",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>how tf you tryna make me believe Joseph Gorden Levitt grows up to look like Bruce Willis</p>\n",
+      "link": "https://letterboxd.com/adambolt/film/looper/1/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "4",
+      "date": "August 21, 2020",
+      "username": "oleff",
+      "numLikes": "760",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/2/6/7/6/1/3/shard/avtr-0-80-0-80-crop.jpg?v=a894e730e2",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>i like when bruce willis gets angry and says the time travel doesn't matter, because the time travel barely matters after that point, so that's cool.</p>\n",
+      "link": "https://letterboxd.com/wyatto/film/looper/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B00Boudxn",
+    "prime-video": "https://link.amazon/A01nTMiUe"
+  }
+}
