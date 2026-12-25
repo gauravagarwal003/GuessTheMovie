@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-25",
+  "movieID": "x-men",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "1",
+      "date": "March 22, 2024",
+      "username": "David Sims",
+      "numLikes": "2007",
+      "rating": "4.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/twitter/3/2/9/2/1/shard/http___pbs.twimg.com_profile_images_528305771478802433_6iLOt6hB-0-80-0-80-crop.jpg?v=695e427d2c",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>climactic battle sequence in a gift shop</p>\n",
+      "link": "https://letterboxd.com/davidlsims/film/x-men/2/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "5",
+      "date": "April 8, 2022",
+      "username": "bre",
+      "numLikes": "13141",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/2/6/1/0/5/9/shard/avtr-0-80-0-80-crop.jpg?v=08cb7df107",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>on a scale of 1-gay how gay is it to play chess with your frenemy in prison while talking about the future</p>\n",
+      "link": "https://letterboxd.com/brebear/film/x-men/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "3",
+      "date": "February 12, 2021",
+      "username": "Aaron",
+      "numLikes": "6201",
+      "rating": "3.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/7/7/9/8/3/5/shard/avtr-0-80-0-80-crop.jpg?v=28765f8f0a",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>This movie has a serious lack of yellow spandex.</p>\n",
+      "link": "https://letterboxd.com/scrub_bub/film/x-men/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "6",
+      "date": "March 27, 2020",
+      "username": "chloe 💓",
+      "numLikes": "6232",
+      "rating": "2.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/4/0/7/7/3/8/shard/avtr-0-80-0-80-crop.jpg?v=22858b36ba",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>james marsden can shoot me with his stupid eye lasers any day of the week and i'd still think he's hot</p>\n",
+      "link": "https://letterboxd.com/chloeac/film/x-men/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "11",
+      "date": "May 23, 2021",
+      "username": "alex",
+      "numLikes": "5973",
+      "rating": "3.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/7/2/4/1/1/9/shard/avtr-0-80-0-80-crop.jpg?v=880e3f1d94",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>i would be <i>so</i> pissed if humanity started evolving and my mutant power was just the ability to have a super strong elastic tongue</p>\n",
+      "link": "https://letterboxd.com/futurethousand/film/x-men/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B0akc68c1",
+    "prime-video": "https://link.amazon/A0cyformA"
+  }
+}
