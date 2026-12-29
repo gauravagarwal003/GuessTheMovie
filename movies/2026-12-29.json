@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-29",
+  "movieID": "dirty-dancing",
+  "reviewCount": 5,
+  "reviews": [
+    {
+      "num_comments": "0",
+      "date": "July 22, 2026",
+      "username": "aisha",
+      "numLikes": "153",
+      "rating": "3.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/1/2/3/5/7/5/2/shard/avtr-0-80-0-80-crop.jpg?v=ff0501da11",
+      "liked": true,
+      "collapsed": false,
+      "text": " <p>Forget the lift, the nose kiss got me</p> ",
+      "link": "https://letterboxd.com/aaaatt/film/dirty-dancing/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "1",
+      "date": "October 19, 2020",
+      "username": "nic🗽",
+      "numLikes": "159",
+      "rating": "2.5",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/1/7/5/9/1/9/shard/avtr-0-80-0-80-crop.jpg?v=2569106284",
+      "liked": false,
+      "collapsed": false,
+      "text": " <p>to be fair, she did carry a watermelon</p> ",
+      "link": "https://letterboxd.com/gyllenhive/film/dirty-dancing/1/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "5",
+      "date": "January 28, 2020",
+      "username": "caitlin",
+      "numLikes": "9158",
+      "rating": "5.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/1/6/6/3/4/4/4/shard/avtr-0-80-0-80-crop.jpg?v=db28434ebb",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>for a film about abortion rights and class and a young woman's sexual empowerment, this sure does have a good dance number at the end</p>\n",
+      "link": "https://letterboxd.com/caitlin_judd/film/dirty-dancing/1/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "26",
+      "date": "June 12, 2021",
+      "username": "demi adejuyigbe",
+      "numLikes": "16920",
+      "rating": "",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/4/3/0/5/shard/avtr-0-80-0-80-crop.jpg?v=d30fb53f51",
+      "liked": true,
+      "collapsed": false,
+      "text": "\n<p>i love when hot people dance super close to each other because it reminds me of sex, which is awesome</p>\n",
+      "link": "https://letterboxd.com/demiadejuyigbe/film/dirty-dancing/",
+      "spoiler": false
+    },
+    {
+      "num_comments": "14",
+      "date": "July 7, 2016",
+      "username": "Emma",
+      "numLikes": "11286",
+      "rating": "5.0",
+      "profilePhotoLink": "https://a.ltrbxd.com/resized/avatar/upload/2/1/9/5/5/6/shard/avtr-0-80-0-80-crop.jpg?v=9e8fa2ad74",
+      "liked": false,
+      "collapsed": false,
+      "text": "\n<p>patrick swayze's hands and shoulders in this made me believe in god</p>\n",
+      "link": "https://letterboxd.com/cinnemmon/film/dirty-dancing/",
+      "spoiler": false
+    }
+  ],
+  "affiliate_links": {
+    "amazon-dvd": "https://link.amazon/B06k08s7U",
+    "prime-video": "https://link.amazon/A0ezm8TKH"
+  }
+}
